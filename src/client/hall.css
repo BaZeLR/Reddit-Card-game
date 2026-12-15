@@ -224,6 +224,10 @@
   text-align: left;
 }
 
+#hall [hidden] {
+  display: none;
+}
+
 #hall footer {
   margin-top: 12px;
   padding-top: 10px;
@@ -239,6 +243,79 @@
   margin: 0;
   flex: 1;
   overflow-wrap: anywhere;
+}
+
+#hall-stats {
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+
+.hall-scope {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  padding-top: 9px;
+  border-top: 1px solid #916039;
+}
+
+#hall-stats strong {
+  color: var(--gold);
+}
+
+#hall-stats p {
+  color: #e8c49f;
+  font-size: 0.9em;
+}
+
+#hall-stats dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+#hall-stats dl div {
+  padding: 7px 2px;
+  background: #170a08a8;
+  border: 1px solid #79513b;
+  border-radius: 8px;
+}
+
+#hall-stats dt {
+  font-size: 0.88em;
+}
+
+#hall-stats dd {
+  margin: 2px 0 0;
+  color: var(--gold);
+  font-weight: bold;
+}
+
+#hall-popular {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+#hall #hall-popular li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: 0.65em;
+  color: #fff2d9;
+  background: linear-gradient(to right, #174338 var(--share), #170a08a8 var(--share));
+}
+
+@media (max-width: 500px) {
+  #hall-stats dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #hall nav:has([aria-controls='hall-stats']:not([hidden])) button {
+    flex: auto;
+    padding-inline: 3px;
+    white-space: normal;
+    font-size: 0.75rem;
+  }
 }
 
 @media (max-width: 480px), (max-height: 520px) {

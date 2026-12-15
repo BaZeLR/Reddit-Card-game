@@ -5,7 +5,8 @@ import { redis, createServer, context } from '@devvit/web/server';
 import { createPost } from './core/post';
 import { GameStage, type GameManager } from './core/gameManager';
 import { createGame, gameList } from './core/roster';
-import { readHall, updateHall, wonTable } from './hall';
+import { readHall, standardTable, updateHall } from './hall';
+import { APP_OWNER_ID, readStatistics, recordPlay } from './statistics';
 import { deserializeGame, serializeGame, type SerializedGame } from './reddit_game_store';
 
 const app = express();
@@ -144,14 +145,25 @@ async function recordGameResult(isWin: boolean, trophies: string[] = []): Promis
 }
 
 // Consecutive actions can run on different Devvit workers. Read the last committed hand.
-async function saveGame(gameId: string, manager: GameManager, won?: string): Promise<void> {
+async function saveGame(gameId: string, manager: GameManager, playedTable?: string): Promise<void> {
   const ownerId = context.userId ?? null;
   const key = gameKey(gameId);
   const game = JSON.stringify({ ...serializeGame(manager), ownerId });
-  if (won && ownerId) {
-    await updateHall(ownerId, { won, gameKey: key, game });
+  const finished = manager.gameStage === GameStage.GAME_OVER;
+  const winner = finished && manager.state().winnerName;
+  const won = winner && winner === manager.characters[manager.playerVar]?.AI.name;
+  if (playedTable && won && ownerId) {
+    await updateHall(ownerId, { won: playedTable, gameKey: key, game });
   } else {
     await redis.set(key, game);
+  }
+  if (playedTable) {
+    try {
+      await recordPlay(gameId, playedTable, finished ? (won ? 'wins' : 'losses') : null);
+    } catch {
+      // The game already committed. Never invite the client to repeat a bet.
+      console.error('Private statistics update failed.');
+    }
   }
 }
 
@@ -401,6 +413,15 @@ router.get('/hall', async (_req, res): Promise<void> => {
   res.set('Cache-Control', 'private, no-store').json(await readHall());
 });
 
+router.get('/statistics', async (_req, res): Promise<void> => {
+  res.set('Cache-Control', 'private, no-store');
+  if (context.userId !== APP_OWNER_ID) {
+    res.status(403).json({ message: 'Owner access required.' });
+    return;
+  }
+  res.json(await readStatistics());
+});
+
 router.post('/hall', async (req, res): Promise<void> => {
   const { userId, username } = context;
   if (!userId) {
@@ -458,7 +479,7 @@ router.post('/games/:gameId/mode', async (req, res): Promise<void> => {
     res.status(400).json({ status: 'error', message });
     return;
   }
-  await saveGame(req.params.gameId, manager, wonTable(manager));
+  await saveGame(req.params.gameId, manager, standardTable(manager));
   res.json({ id: req.params.gameId, state: manager.state() });
 });
 
@@ -476,7 +497,7 @@ router.post('/games/:gameId/action', async (req, res): Promise<void> => {
     res.status(400).json({ status: 'error', message });
     return;
   }
-  await saveGame(req.params.gameId, manager, wonTable(manager));
+  await saveGame(req.params.gameId, manager, standardTable(manager));
   res.json({ id: req.params.gameId, state: manager.state() });
 });
 
@@ -511,7 +532,7 @@ const gameStorageError: ErrorRequestHandler = (error, _req, res, _next) => {
   console.error('Failed to read or persist game:', error);
   res.status(500).json({ status: 'error', message: 'Could not access the game. Please try again.' });
 };
-router.use(['/games', '/save', '/hall'], gameStorageError);
+router.use(['/games', '/save', '/hall', '/statistics'], gameStorageError);
 
 // Use router middleware
 app.use(router);

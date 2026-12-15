@@ -1,7 +1,8 @@
 import { context, redis } from '@devvit/web/server';
 import type { Hall } from '../shared/types/api';
-import { DEFAULT_ANTE, DEFAULT_START_MONEY, GameStage, type GameManager } from './core/gameManager';
+import { DEFAULT_ANTE, DEFAULT_START_MONEY, type GameManager } from './core/gameManager';
 import { detectModule, gameList } from './core/roster';
+import { APP_OWNER_ID } from './statistics';
 
 const PREFIX = 'poker:hall:v1:';
 const BOARD = PREFIX + 'leaders';
@@ -9,9 +10,8 @@ const tables = gameList.map(({ name, displayName }) => ({ id: name, name: displa
 type Progress = { beaten: string[]; listedName: string | null };
 
 // Match the actual seats, never a player-entered name or a client claim of victory.
-export function wonTable(game: GameManager): string | undefined {
+export function standardTable(game: GameManager): string | undefined {
   if (
-    game.gameStage !== GameStage.GAME_OVER ||
     game.playerVar !== 0 ||
     game.debug ||
     game.rules !== 0 ||
@@ -21,8 +21,6 @@ export function wonTable(game: GameManager): string | undefined {
     game.ante !== DEFAULT_ANTE
   )
     return;
-  const winner = game.state().winnerName;
-  if (!winner || winner !== game.characters[0]?.AI.name) return;
   const seats = game.characters.map(({ AI }) => detectModule(AI));
   return gameList.find((entry) =>
     'seats' in entry
@@ -53,6 +51,7 @@ export async function readHall(): Promise<Hall> {
     return { name: member, score, rank, me: member === profile?.listedName };
   });
   return {
+    ...(userId === APP_OWNER_ID && { canViewStats: true }),
     leaders,
     tables,
     me: profile && {

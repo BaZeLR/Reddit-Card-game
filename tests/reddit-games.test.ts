@@ -1,22 +1,31 @@
 import { once } from 'node:events';
 import type { Server } from 'node:http';
 import type { Express } from 'express';
-import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { Deck } from '../src/server/core/basicUtils';
 import { GameStage } from '../src/server/core/gameManager';
 import type { createGame } from '../src/server/core/roster';
 import { deserializeGame, serializeGame } from '../src/server/reddit_game_store';
+import { APP_OWNER_ID } from '../src/server/statistics';
+import type { Statistics } from '../src/shared/types/api';
 
-const { apps, db, boards, context, redis } = vi.hoisted(() => {
+const { apps, db, boards, hashes, context, redis } = vi.hoisted(() => {
   const db = new Map<string, string>();
   const boards = new Map<string, Map<string, number>>();
+  const hashes = new Map<string, Map<string, number>>();
   const context = {
     postId: 'post',
+    subredditId: 't5_test',
+    subredditName: 'poker_nights_dev',
     userId: null as string | null,
     username: null as string | null,
   };
   const redis = {
     get: async (key: string) => db.get(key),
+    mGet: async (keys: string[]) => keys.map((key) => db.get(key) ?? null),
+    async hMGet(key: string, fields: string[]) {
+      return fields.map((field) => hashes.get(key)?.get(field)?.toString() ?? null);
+    },
     set: vi.fn(async (key: string, value: string) => {
       db.set(key, value);
       return 'OK';
@@ -26,8 +35,19 @@ const { apps, db, boards, context, redis } = vi.hoisted(() => {
       const pending: Array<() => void> = [];
       return {
         async multi() {},
+        async unwatch() {
+          keys.length = 0;
+          return this;
+        },
         async set(key: string, value: string) {
           pending.push(() => db.set(key, value));
+        },
+        async hIncrBy(key: string, field: string, amount: number) {
+          pending.push(() => {
+            if (!hashes.has(key)) hashes.set(key, new Map());
+            const fields = hashes.get(key)!;
+            fields.set(field, (fields.get(field) ?? 0) + amount);
+          });
         },
         async zAdd(key: string, { member, score }: { member: string; score: number }) {
           pending.push(() => {
@@ -62,7 +82,7 @@ const { apps, db, boards, context, redis } = vi.hoisted(() => {
       return entries.slice(start, stop === -1 ? undefined : stop + 1);
     },
   };
-  return { apps: [] as Express[], db, boards, context, redis };
+  return { apps: [] as Express[], db, boards, hashes, context, redis };
 });
 
 vi.mock('../src/server/core/logger', () => ({ logEvent: vi.fn() }));
@@ -98,8 +118,13 @@ afterAll(() => {
 beforeEach(() => {
   db.clear();
   boards.clear();
+  hashes.clear();
   context.userId = 'player';
   context.username = 'CardFan';
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 function post(worker: number, path: string, data: unknown) {
@@ -137,6 +162,7 @@ test('a failed Redis write cannot advance the hand on one worker', async () => {
     expect(await response.json()).toMatchObject({ status: 'error' });
     expect(await (await fetch(urls[0] + game)).json()).toEqual(original);
     expect(await (await fetch(urls[1] + game)).json()).toEqual(original);
+    expect(await statistics()).toMatchObject({ players: 0, started: 0 });
   } finally {
     log.mockRestore();
   }
@@ -281,6 +307,7 @@ test('nonstandard settings, switched seats and unofficial opponents do not count
     expect(state.winnerName).toBe(state.characters[request.playerVar ?? 0].name);
     expect((await hall()).me.beaten).toEqual([]);
   }
+  expect(await statistics()).toMatchObject({ players: 0, started: 0, completed: 0 });
 });
 
 test('a win retries after another worker wins a different table and withdraws the listing', async () => {
@@ -304,7 +331,8 @@ test('a win retries after another worker wins a different table and withdraws th
   });
   try {
     expect((await settle(first)).gameStage).toBe('game_over');
-    expect(watched).toHaveBeenCalledTimes(4);
+    const [hallKey] = watched.mock.calls[0]!;
+    expect(watched.mock.calls.filter(([key]) => key === hallKey)).toHaveLength(4);
   } finally {
     watched.mockRestore();
   }
@@ -357,4 +385,199 @@ test('the top ten share equal ranks for equal scores', async () => {
     expect(leader.rank).toBe(i < 2 ? 1 : 3);
     expect(leader.me).toBe(leader.name === context.username);
   }
+});
+
+async function statistics(): Promise<Statistics> {
+  const viewer = context.userId;
+  context.userId = APP_OWNER_ID;
+  try {
+    const response = await fetch(urls[1] + '/statistics');
+    expect(response.status).toBe(200);
+    const data = await response.json();
+    expect(JSON.stringify(data).includes(APP_OWNER_ID)).toBe(false);
+    return data;
+  } finally {
+    context.userId = viewer;
+  }
+}
+
+test('only the owner id enables statistics, regardless of name, request headers or query', async () => {
+  context.userId = APP_OWNER_ID;
+  context.username = 'ExampleOwner';
+  expect((await hall()).canViewStats).toBe(true);
+  const owner = await fetch(urls[0] + '/statistics');
+  expect(owner.status).toBe(200);
+  expect(owner.headers.get('cache-control')).toContain('no-store');
+  for (const userId of ['different-account', null]) {
+    context.userId = userId;
+    if (!userId) context.username = null;
+    expect(await hall()).not.toHaveProperty('canViewStats');
+    const spoof = await fetch(urls[0] + '/statistics?userId=' + encodeURIComponent(APP_OWNER_ID), {
+      headers: { 'devvit-user': APP_OWNER_ID, 'devvit-user-name': 'ExampleOwner' },
+    });
+    expect(spoof.status).toBe(403);
+    expect((await spoof.text()).includes(APP_OWNER_ID)).toBe(false);
+  }
+});
+
+test('statistics ignore spectators, owners, guests, invalid moves and unregistered tables', async () => {
+  const { id } = await (await post(0, '/games', duel('Maolla'))).json();
+  expect((await post(1, '/games/' + id + '/action', { action: 'stay' })).status).toBe(400);
+  expect((await post(1, '/games/' + id + '/mode', { mode: 'showdown' })).status).toBe(400);
+  expect((await post(0, '/save', { gameId: id })).ok).toBe(true);
+  expect((await post(1, '/load', {})).ok).toBe(true);
+  await settle(await lastCheck({ players: [{ name: 'Player' }, { name: 'Unregistered' }] }));
+  context.userId = APP_OWNER_ID;
+  await settle(await lastCheck('Janet'));
+  context.userId = context.username = null;
+  await settle(await lastCheck('Neumono'));
+  expect(await statistics()).toEqual({
+    community: context.subredditName,
+    players: 0,
+    today: 0,
+    week: 0,
+    returning: 0,
+    started: 0,
+    completed: 0,
+    wins: 0,
+    losses: 0,
+    averageSeconds: null,
+    popular: [],
+  });
+});
+
+test('two simultaneous first deals register two games but one distinct player', async () => {
+  const first = await (await post(0, '/games', duel('Maolla'))).json();
+  const second = await (await post(1, '/games', duel('Janet'))).json();
+  const watch = redis.watch;
+  const watched = vi.spyOn(redis, 'watch').mockImplementationOnce(async (...keys) => {
+    const tx = await watch(...keys);
+    return {
+      ...tx,
+      async exec() {
+        const other = await post(1, '/games/' + second.id + '/mode', { mode: 'start_round' });
+        expect(other.ok).toBe(true);
+        return tx.exec();
+      },
+    };
+  });
+  try {
+    const response = await post(0, '/games/' + first.id + '/mode', { mode: 'start_round' });
+    expect(response.ok).toBe(true);
+    expect(watched).toHaveBeenCalledTimes(3);
+  } finally {
+    watched.mockRestore();
+  }
+  expect(await statistics()).toMatchObject({
+    players: 1,
+    started: 2,
+    completed: 0,
+    returning: 0,
+    popular: [
+      { name: 'Janet', starts: 1 },
+      { name: 'Maolla', starts: 1 },
+    ],
+  });
+});
+
+test('day and week are distinct players in UTC, including day minus six but not minus seven', async () => {
+  const play = async (userId: string, when: string) => {
+    context.userId = userId;
+    vi.setSystemTime(new Date(when));
+    const { id } = await (await post(0, '/games', duel('AliceTwo'))).json();
+    const mode = await post(1, '/games/' + id + '/mode', { mode: 'start_round' });
+    expect(mode.status).toBe(200);
+    expect((await post(0, '/games/' + id + '/action', { action: 'fold' })).ok).toBe(true);
+  };
+  await play('older', '2026-12-08T23:59:59Z');
+  await play('boundary', '2026-12-09T00:00:00Z');
+  await play('returning', '2026-12-13T23:59:59Z');
+  await play('returning', '2026-12-14T00:00:00Z');
+  await play('returning', '2026-12-14T23:59:59Z');
+  expect(await statistics()).toMatchObject({ today: 1, returning: 1, started: 5 });
+  await play('returning', '2026-12-15T00:00:00Z');
+  expect(await statistics()).toEqual({
+    community: context.subredditName,
+    players: 3,
+    today: 1,
+    week: 2,
+    returning: 1,
+    started: 6,
+    completed: 0,
+    wins: 0,
+    losses: 0,
+    averageSeconds: null,
+    popular: [{ name: 'Alice Two', starts: 6 }],
+  });
+});
+
+test('completed durations exclude idle time, failed moves, open games and replayed saves', async () => {
+  const at = (seconds: number) => vi.setSystemTime(Date.UTC(2026, 11, 15) + seconds * 1000);
+  const drink = (id: string, target: number) =>
+    post(0, '/games/' + id + '/action', { action: 'drink', target });
+  at(0);
+  const id = await lastCheck('Neumono');
+  expect((await post(1, '/save', { gameId: id })).ok).toBe(true);
+  expect((await drink(id, 1)).ok).toBe(true);
+  expect(await statistics()).toMatchObject({ started: 1, completed: 0, averageSeconds: null });
+  at(100);
+  expect((await drink(id, 1)).status).toBe(400);
+  at(301);
+  expect((await drink(id, 2)).ok).toBe(true);
+  at(601);
+  expect((await settle(id)).winnerName).toBe('Polo');
+  expect(await statistics()).toMatchObject({
+    started: 1,
+    completed: 1,
+    wins: 1,
+    averageSeconds: 300,
+  });
+
+  at(641);
+  expect((await (await post(0, '/load', {})).json()).id).toBe(id);
+  await settle(id);
+  const other = await lastCheck('Maolla');
+  expect((await drink(other, 1)).ok).toBe(true);
+  at(661);
+  await settle(other);
+  const unfinished = await lastCheck('Maolla', 'hand');
+  expect((await drink(unfinished, 1)).ok).toBe(true);
+  at(721);
+  expect((await settle(unfinished)).gameStage).toBe('end_round');
+  expect(await statistics()).toMatchObject({ started: 3, completed: 2, averageSeconds: 160 });
+  const loss = await settle(await lastCheck('Neumono', 'loss'));
+  expect(loss).toMatchObject({ gameStage: 'game_over', winnerName: '' });
+  expect(await statistics()).toEqual({
+    community: context.subredditName,
+    players: 1,
+    today: 1,
+    week: 1,
+    returning: 0,
+    started: 4,
+    completed: 3,
+    wins: 2,
+    losses: 1,
+    averageSeconds: 107,
+    popular: [
+      { name: 'Maolla', starts: 2 },
+      { name: 'Neumono', starts: 2 },
+    ],
+  });
+});
+
+test('a statistics outage leaves the committed hand and Hall of Fame win intact', async () => {
+  const id = await lastCheck('AliceTwo');
+  const read = vi.spyOn(redis, 'mGet').mockRejectedValueOnce(new Error('Statistics unavailable'));
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    expect((await settle(id)).gameStage).toBe('game_over');
+    expect(read).toHaveBeenCalledOnce();
+  } finally {
+    read.mockRestore();
+    log.mockRestore();
+  }
+  const game = await (await fetch(urls[0] + '/games/' + id)).json();
+  expect(game.state.winnerName).toBe('Player');
+  expect((await hall()).me.beaten).toEqual(['AliceTwo']);
+  expect(await statistics()).toMatchObject({ started: 0, completed: 0 });
 });

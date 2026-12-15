@@ -1,5 +1,5 @@
 import './hall.css';
-import type { Hall } from '../shared/types/api';
+import type { Hall, Statistics } from '../shared/types/api';
 
 const hall = document.createElement('dialog');
 hall.id = 'hall';
@@ -16,6 +16,7 @@ hall.innerHTML = `
       <nav aria-label="Hall of Fame views">
         <button aria-controls="hall-top">Top 10</button>
         <button aria-controls="hall-personal">Achievements</button>
+        <button aria-controls="hall-stats" hidden>Private stats</button>
       </nav>
       <section id="hall-top">
         <p>Win a full match to beat a table. Each table counts once.</p>
@@ -28,6 +29,7 @@ hall.innerHTML = `
         <h3>Table checklist</h3>
         <ul class="hall-tables"></ul>
       </section>
+      <section id="hall-stats" aria-live="polite" hidden></section>
       <footer>
         <p id="hall-privacy"></p>
         <button id="hall-listing" aria-describedby="hall-privacy"></button>
@@ -41,16 +43,123 @@ const message = hall.querySelector<HTMLElement>('.hall-message')!;
 const retry = hall.querySelector<HTMLButtonElement>('#hall-retry')!;
 const listing = hall.querySelector<HTMLButtonElement>('#hall-listing')!;
 const views = Array.from(hall.querySelectorAll<HTMLButtonElement>('nav button'));
+const statsButton = hall.querySelector<HTMLButtonElement>('[aria-controls="hall-stats"]')!;
+const stats = hall.querySelector<HTMLElement>('#hall-stats')!;
+let statsRequest: AbortController | undefined;
+
+function clearStats() {
+  statsRequest?.abort();
+  statsRequest = undefined;
+  stats.replaceChildren();
+}
+
+hall.onclose = () => {
+  // A queued close event may arrive after a new request has already reopened the dialog.
+  if (hall.open) return;
+  clearStats();
+  statsButton.hidden = true;
+};
 
 function selectView(id: string) {
+  if (id === stats.id && (statsButton.hidden || statsButton.disabled || !hall.open)) return;
   for (const button of views) {
     const target = button.getAttribute('aria-controls')!;
     button.setAttribute('aria-pressed', String(target === id));
     hall.querySelector<HTMLElement>('#' + target)!.hidden = target !== id;
   }
+  hall.querySelector('footer')!.hidden = !stats.hidden;
+  if (stats.hidden) clearStats();
+  else void requestStats();
 }
 for (const button of views) {
   button.onclick = () => selectView(button.getAttribute('aria-controls')!);
+}
+
+function metrics(list: HTMLElement, values: Record<string, number | string>) {
+  for (const [label, value] of Object.entries(values)) {
+    const group = document.createElement('div');
+    const title = document.createElement('dt');
+    const total = document.createElement('dd');
+    title.textContent = label;
+    total.textContent = value.toLocaleString('en');
+    group.append(title, total);
+    list.append(group);
+  }
+}
+
+function renderStats(data: Statistics) {
+  stats.innerHTML = `
+    <div class="hall-scope"><strong></strong><button id="hall-refresh">Refresh</button></div>
+    <p>Since the stats update · UTC days · You and guests excluded</p>
+    <h3>Other signed-in players</h3>
+    <dl id="hall-players"></dl>
+    <p>Returning players have played on at least two UTC dates.</p>
+    <h3>Matches</h3>
+    <dl id="hall-matches"></dl>
+    <p>Estimated active time per completed match <strong id="hall-time"></strong><br>
+      Gaps over five minutes are excluded.</p>
+    <h3>Popular tables by starts</h3>
+    <ul id="hall-popular"></ul>`;
+  stats.querySelector('strong')!.textContent = 'Owner only · r/' + data.community;
+  stats.querySelector('button')!.onclick = requestStats;
+  metrics(stats.querySelector('#hall-players')!, {
+    Total: data.players,
+    Today: data.today,
+    'Last 7 days': data.week,
+    Returning: data.returning,
+  });
+  const result = (count: number) => {
+    if (!data.completed) return '0 (—)';
+    const rate = (count / data.completed).toLocaleString('en', {
+      style: 'percent',
+      maximumFractionDigits: 1,
+    });
+    return count.toLocaleString('en') + ' (' + rate + ')';
+  };
+  metrics(stats.querySelector('#hall-matches')!, {
+    Started: data.started,
+    Completed: data.completed,
+    Wins: result(data.wins),
+    Losses: result(data.losses),
+  });
+  const seconds = Math.round(data.averageSeconds ?? 0);
+  stats.querySelector('#hall-time')!.textContent =
+    data.averageSeconds === null ? '—' : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+  const tables = stats.querySelector('#hall-popular')!;
+  const { popular } = data;
+  if (!popular.length) {
+    const empty = document.createElement('p');
+    empty.textContent = 'No matches started yet.';
+    tables.replaceWith(empty);
+    return;
+  }
+  for (const table of popular) {
+    const row = document.createElement('li');
+    const starts = document.createElement('strong');
+    starts.textContent = table.starts.toLocaleString('en');
+    row.append(table.name, starts);
+    row.style.setProperty('--share', (100 * table.starts) / popular[0]!.starts + '%');
+    tables.append(row);
+  }
+}
+
+async function requestStats() {
+  if (!hall.open || statsButton.hidden || stats.hidden) return;
+  clearStats();
+  stats.textContent = 'Loading private stats…';
+  statsRequest = new AbortController();
+  const { signal } = statsRequest;
+  try {
+    const response = await fetch('/api/statistics', { cache: 'no-store', signal });
+    if (!response.ok) throw new Error('Stats unavailable');
+    const data: Statistics = await response.json();
+    if (!signal.aborted && hall.open) renderStats(data);
+  } catch {
+    if (signal.aborted || !hall.open) return;
+    stats.innerHTML =
+      '<p>Couldn’t load private stats.</p><button id="hall-refresh">Try again</button>';
+    stats.querySelector('button')!.onclick = requestStats;
+  }
 }
 
 function stamp(title: string, earned: boolean) {
@@ -60,7 +169,8 @@ function stamp(title: string, earned: boolean) {
   return item;
 }
 
-function render({ leaders, tables, me }: Hall) {
+function render({ leaders, tables, me, canViewStats }: Hall) {
+  statsButton.hidden = canViewStats !== true || !hall.open;
   const board = hall.querySelector('ol')!;
   board.replaceChildren();
   for (const player of leaders) {
@@ -116,6 +226,7 @@ async function requestHall(listed?: boolean) {
   hall.setAttribute('aria-busy', 'true');
   retry.hidden = true;
   listing.disabled = true;
+  statsButton.disabled = true;
   message.textContent = listed === undefined ? 'Loading the board…' : 'Saving…';
   try {
     const response = await fetch(
@@ -142,6 +253,7 @@ async function requestHall(listed?: boolean) {
   } finally {
     hall.removeAttribute('aria-busy');
     listing.disabled = false;
+    statsButton.disabled = false;
   }
 }
 retry.onclick = () => void requestHall();

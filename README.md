@@ -113,6 +113,19 @@ Progress belongs to your signed-in Reddit account within that subreddit. It star
 
 The [server](src/server/hall.ts) records victories directly from the game engine. Run `npx vitest run tests/reddit-games.test.ts` for the HTTP tests. See [sharing the Reddit game](docs/reddit-posting.md) for posting rules and a draft announcement.
 
+### Owner statistics on Reddit
+
+Open the game in the community you want to check. Choose **Hall of Fame → Private stats** and press **Refresh** to read the latest figures. The [server](src/server/statistics.ts) checks the Reddit account ID against the app owner on every request. Subreddit moderators and other players have no access. Each installation keeps its own totals.
+
+- **Players** counts other signed-in accounts after a successful deal or move at a standard table. Opening the post, viewing the roster and loading saves do not count. Guests and the app owner's games are excluded.
+- **Today** follows UTC. **Last 7 days** includes today and the six preceding UTC dates. **Returning** counts accounts that played on at least two distinct UTC dates.
+- **Started** counts a match at its first observed deal or move. A match resumed from before the update can enter the totals this way. **Completed** counts the first game-over result for each match. Win and loss percentages use completed matches. A replay of a completed save cannot add another result.
+- **Active time** estimates the average across completed matches, omitting gaps longer than five minutes between deals or moves. Popular tables are sorted by starts. A three-seat game counts as one match.
+
+Tracking starts with the statistics update. The dashboard returns aggregates only. Redis stores a community-specific hash of each participating account ID as a key for the last active date and return status. A separate match record tracks elapsed activity until it is replaced by a completion marker. If recording fails after a game action commits, gameplay continues and that activity may be missing from the totals.
+
+After an app ownership transfer, check the owner ID with `npx devvit view poker-nights --json` and update `APP_OWNER_ID` in the server before deploying.
+
 ## 🎯 Game Features
 
 ### Poker Mechanics

@@ -1,7 +1,22 @@
 export type Hall = {
+  canViewStats?: true;
   leaders: { name: string; score: number; rank: number; me: boolean }[];
   tables: { id: string; name: string }[];
   me: { name: string | null; beaten: string[]; listed: boolean } | null;
+};
+
+export type Statistics = {
+  community: string;
+  players: number;
+  today: number;
+  week: number;
+  returning: number;
+  started: number;
+  completed: number;
+  wins: number;
+  losses: number;
+  averageSeconds: number | null;
+  popular: { name: string; starts: number }[];
 };
 
 export type InitResponse = {

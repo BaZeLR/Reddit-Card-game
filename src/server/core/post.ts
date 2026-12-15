@@ -2,6 +2,7 @@ import { reddit } from '@devvit/web/server';
 
 export const createPost = async () => {
   return await reddit.submitCustomPost({
-    title: '<% name %>',
+    title: 'Poker Lounge · Strip Poker (18+)',
+    nsfw: true,
   });
 };

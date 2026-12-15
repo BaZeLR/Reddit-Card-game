@@ -1,0 +1,19 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Poker Lounge",
+  "identifier": "poker.lounge.desktop",
+  "build": {
+    "beforeDevCommand": { "script": "npm run desktop:stage", "wait": true },
+    "beforeBuildCommand": "npm run desktop:stage"
+  },
+  "app": {
+    "windows": []
+  },
+  "bundle": {
+    "targets": ["nsis"],
+    "icon": ["../tools/windows/PokerLounge.ico"],
+    "resources": {
+      "../dist/desktop/game/": "game/"
+    }
+  }
+}

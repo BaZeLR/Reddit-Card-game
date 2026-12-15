@@ -1,0 +1,164 @@
+{
+  "id": "Kirska",
+  "name": "Kirska",
+  "currency": "Gold",
+  "brashness": -1,
+  "portrait": "kirskaPortrait.png",
+  "openingMedia": "kirska1.png",
+  "intro": "",
+  "wardrobe": [
+    {
+      "item": "cloak",
+      "value": 100,
+      "line": "My cloak, I give up for you spirits.",
+      "media": "kirska2.png"
+    },
+    {
+      "item": "plate armor",
+      "value": 100,
+      "line": "Ah! a great weight has been lifted from me",
+      "media": "kirska3.png"
+    },
+    {
+      "item": "scale mail",
+      "value": 100,
+      "line": "Scale mail has always reminded me of my natural scales inadequacies . . .",
+      "media": "kirska4.png"
+    },
+    {
+      "item": "gauntlets",
+      "value": 100,
+      "line": "I'll not be needing my gauntlets",
+      "media": "kirska5.png"
+    },
+    {
+      "item": "greaves",
+      "value": 100,
+      "line": "It feels good to set my claws free",
+      "media": "kirska6.png"
+    },
+    {
+      "item": "padded coat",
+      "value": 100,
+      "line": "I'll remove my padding now",
+      "media": "kirska7.png"
+    },
+    {
+      "item": "limb wraps",
+      "value": 100,
+      "line": "these always give me trouble . . .",
+      "media": "kirska8.png"
+    },
+    {
+      "item": "breeches",
+      "value": 100,
+      "line": "S-since you insist spirits I'll remove my breeches",
+      "media": "kirska9.png"
+    },
+    {
+      "item": "tunic",
+      "value": 100,
+      "line": "N-now for my t-tunic",
+      "media": "kirska10.png"
+    },
+    {
+      "item": "undergarments",
+      "value": 100,
+      "line": "Th-that's everything spirits . . .",
+      "media": "kirska11.png"
+    }
+  ],
+  "ending": [],
+  "dialogue": {
+    "shuffle": [
+      "I have shuffled the cards spirits"
+    ],
+    "pot": [
+      "the hoard stays",
+      "the dragon hoards it's gold",
+      "the dragons keeps it for now",
+      "the hoard stays"
+    ],
+    "deal": [
+      "Spirits by your will we play",
+      "I will play at your whim spirits",
+      "The cards await spirits",
+      "Spirits is this a test?"
+    ],
+    "bet": [
+      "I c-commit {0} {1}",
+      "I c-commit {0} {1}",
+      "I commit {0} {1} to this hand",
+      "I commit {0} {1}"
+    ],
+    "raise": [
+      "I commit an additional {0} {1}!",
+      "I commit {0} {1} more",
+      "I c-commit {0} {1} more"
+    ],
+    "call": [
+      "I'll hold here spirits",
+      "I'll hold here",
+      "I d-don't think I'll go further",
+      "This is a strong place to stay",
+      "I'll hold here"
+    ],
+    "stay": [
+      "I-I stay . . .",
+      "I stay"
+    ],
+    "fold": [
+      "I yeild to your superior skills spirits",
+      "I cannot win here",
+      "I've already lost",
+      "I've already lost"
+    ],
+    "newCards": [
+      "I'll take {0} new cards spirits",
+      "I'll take {0} new cards",
+      "I'll t-take {0} new cards"
+    ],
+    "holdCards": [
+      "This hand is sound",
+      "I'll take no further cards",
+      "this is a good hand",
+      "This hand is good",
+      "I'll t-take no further cards"
+    ],
+    "reveal": [
+      "My hand is {0}",
+      "I play {0}",
+      "I p-play {0}",
+      "I reveal {0}"
+    ],
+    "win": [
+      "I have I d-done well spirits?",
+      "Have I p-pased your test?",
+      "Have I p-passed your test?",
+      "have I proved myself?"
+    ],
+    "lose": [
+      "I'm s-sorry, I'll t-try harder spirits",
+      "F-forgive me, I have failed.",
+      "I'm sorry, this game is difficult for me",
+      "forgive me spirits, I have failed"
+    ],
+    "oppFold": [
+      "You're wisdom is great spirits",
+      "I'm sure you have your reasons",
+      "interesting choice spirits",
+      "I-If you insist "
+    ],
+    "oppStrip": [
+      "I cannot see you but I believe you to be playing your role"
+    ],
+    "tipsy": [],
+    "triumph": [
+      "I'm sure you body, if I could see it, would be perfect."
+    ],
+    "out": [
+      "I h-hope my f-failure doesn't d-displease you too m-much"
+    ]
+  },
+  "scenarios": []
+}

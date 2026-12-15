@@ -1,7 +1,5 @@
 import { Card, Deck, Hand } from './core/basicUtils';
-import { Character } from './core/StandardCharacter';
-import { Opponent as VickiOpponent } from './core/opponents/Vicki';
-import { Opponent as BeckyOpponent } from './core/opponents/Becky';
+import { buildAI, detectModule } from './core/roster';
 import { GameManager, GameStage, Player, type GameSettings, type QueuedMessage } from './core/gameManager';
 
 const GAME_STATE_VERSION = 1;
@@ -24,8 +22,8 @@ type SerializedAIState = {
   callOwed: number;
   onTry: number;
   folded: boolean;
-  revealedIndices: number[];
   wardrobeItems: string[];
+  wardrobePrices?: Record<string, number>;
   stripStates: string[];
   brashness: number;
   baseBrashness: number;
@@ -42,6 +40,7 @@ type SerializedPlayer = {
 
 export type SerializedGame = {
   version: number;
+  table?: string | null;
   settings: GameSettings;
   currency: string;
   cardFolder: string;
@@ -71,6 +70,8 @@ export type SerializedGame = {
     stripIndices: Record<string, number>;
     debtNotified: Record<string, number>;
     lastRoundShowdown: boolean;
+    drawOrder?: number[];
+    handWinners?: string[];
   };
   deck: SerializedCard[] | null;
   players: SerializedPlayer[];
@@ -119,26 +120,6 @@ function deserializeDeck(cards?: SerializedCard[] | null): Deck | null {
   return deck;
 }
 
-function detectModule(ai: Character): string {
-  if (ai instanceof VickiOpponent) {
-    return 'Vicki';
-  }
-  if (ai instanceof BeckyOpponent) {
-    return 'Becky';
-  }
-  return 'Standard';
-}
-
-function buildAI(moduleName: string): Character {
-  if (moduleName === 'Vicki') {
-    return new VickiOpponent();
-  }
-  if (moduleName === 'Becky') {
-    return new BeckyOpponent();
-  }
-  return new Character();
-}
-
 export function serializeGame(manager: GameManager): SerializedGame {
   const settings: GameSettings = {
     startMoney: manager.setMoney,
@@ -149,6 +130,7 @@ export function serializeGame(manager: GameManager): SerializedGame {
   };
   return {
     version: GAME_STATE_VERSION,
+    table: manager.table,
     settings,
     currency: manager.currency,
     cardFolder: manager.cardFolder,
@@ -178,6 +160,8 @@ export function serializeGame(manager: GameManager): SerializedGame {
       stripIndices: { ...manager.stripIndices },
       debtNotified: { ...manager.debtNotified },
       lastRoundShowdown: manager.lastRoundShowdown,
+      drawOrder: [...manager.drawOrder],
+      handWinners: [...manager.handWinners],
     },
     deck: serializeDeck(manager.deck),
     players: manager.characters.map((player) => {
@@ -194,11 +178,11 @@ export function serializeGame(manager: GameManager): SerializedGame {
           callOwed: ai.callOwed ?? 0,
           onTry: ai.onTry ?? 0,
           folded: ai.folded ?? false,
-          revealedIndices: Array.isArray(ai.revealedIndices) ? ai.revealedIndices : [],
           wardrobeItems: Array.isArray(ai.wardrobeItems) ? ai.wardrobeItems : [],
+          wardrobePrices: { ...ai.wardrobePrices },
           stripStates: Array.isArray(ai.stripStates) ? ai.stripStates : [],
           brashness: ai.brashness ?? 0,
-          baseBrashness: ai.baseBrashness ?? 0,
+          baseBrashness: ai.baseBrashness ?? ai.brashness,
           drinksTotal: ai.drinksTotal ?? 0,
           consecutiveDrinks: ai.consecutiveDrinks ?? 0,
           drankThisRound: ai.drankThisRound ?? false,
@@ -224,15 +208,15 @@ export function deserializeGame(payload: SerializedGame): GameManager {
     ai.callOwed = aiState?.callOwed ?? 0;
     ai.onTry = aiState?.onTry ?? 0;
     ai.folded = aiState?.folded ?? false;
-    ai.revealedIndices = Array.isArray(aiState?.revealedIndices) ? aiState.revealedIndices : [];
     if (Array.isArray(aiState?.wardrobeItems) && aiState.wardrobeItems.length) {
       ai.wardrobeItems = aiState.wardrobeItems;
     }
+    if (aiState?.wardrobePrices) ai.wardrobePrices = { ...aiState.wardrobePrices };
     if (Array.isArray(aiState?.stripStates) && aiState.stripStates.length) {
       ai.stripStates = aiState.stripStates;
     }
-    ai.brashness = aiState?.brashness ?? ai.brashness ?? 0;
-    ai.baseBrashness = aiState?.baseBrashness ?? ai.baseBrashness ?? 0;
+    ai.baseBrashness = aiState?.baseBrashness ?? ai.brashness;
+    ai.brashness = aiState?.brashness ?? ai.baseBrashness;
     ai.drinksTotal = aiState?.drinksTotal ?? 0;
     ai.consecutiveDrinks = aiState?.consecutiveDrinks ?? 0;
     ai.drankThisRound = aiState?.drankThisRound ?? false;
@@ -266,11 +250,22 @@ export function deserializeGame(payload: SerializedGame): GameManager {
   manager.dealer = state.dealer ?? manager.dealer;
   manager.currentlyOn = state.currentlyOn ?? manager.currentlyOn;
   manager.gameStage = (state.gameStage as GameStage) ?? manager.gameStage;
+  // A save from the old spectator flow can already contain an eliminated human.
+  const human = players[manager.playerVar];
+  if (manager.gameStage === GameStage.END_ROUND && human && manager.lost.includes(human.AI.name)) {
+    manager.gameStage = GameStage.GAME_OVER;
+  }
   manager.messageDisplay = Array.isArray(state.messageDisplay) ? [...state.messageDisplay] : [];
   manager.stripImages = state.stripImages ? { ...state.stripImages } : {};
   manager.stripIndices = state.stripIndices ? { ...state.stripIndices } : {};
   manager.debtNotified = state.debtNotified ? { ...state.debtNotified } : {};
+  manager.table = payload.table ?? null;
   manager.lastRoundShowdown = state.lastRoundShowdown ?? false;
+  manager.handWinners = [...(state.handWinners ?? [])];
+  manager.drawOrder = [...(state.drawOrder ?? [])];
+  if (!state.drawOrder && manager.gameStage === GameStage.CHANGE_CARDS) {
+    manager.drawOrder = [manager.currentlyOn];
+  }
   manager.deck = deserializeDeck(payload.deck ?? null);
   return manager;
 }

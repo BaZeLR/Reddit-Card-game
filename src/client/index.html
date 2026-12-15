@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Poker Lounge</title>
+  <link rel="stylesheet" href="./static/styles.css" />
+</head>
+<body>
+  <noscript>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        color: red;
+      }
+      .noscript-warning {
+        display: block;
+        text-align: center;
+        margin: 20px;
+      }
+    </style>
+    <div class="noscript-warning">JavaScript is required to use this application.</div>
+  </noscript>
+  <main>
+      <section id="age-gate" class="panel gate">
+        <div class="landing-hero">
+        <img src="assets/game_logo.png" alt="Poker Lounge logo" />
+        <div class="landing-overlay">
+          <div class="landing-warning">
+            <h2>
+              <span class="warning-attention">Attention</span>
+              <br />
+              <span class="warning-attention">ATTENTION!</span>
+            </h2>
+            <p class="warning-body">
+              This experience is strictly NSFW and intended exclusively for adult audiences.
+              What follows contains explicit nudity, depictions of alcohol consumption, deliberately
+              profane and non-normative language, as well as various forms of unrestrained, hedonistic
+              degeneracy -- all delivered with impeccable grammar and unapologetic theatrical flair.
+            </p>
+            <p class="warning-body">
+              Consider yourself formally warned, you magnificent, consenting degenerate.
+              Proceed only if your soul is already comfortably seated in the velvet pit of debauchery.
+            </p>
+            <div class="cta-row">
+              <button id="age-yes" class="age-yes">18+</button>
+              <button id="age-no" class="age-no">No</button>
+            </div>
+            <div id="age-warning" class="notice hidden">You must be 18+ to continue.</div>
+          </div>
+          </div>
+        </div>
+      </section>
+
+      <div id="age-exit-modal" class="showdown-modal hidden" role="dialog" aria-modal="true">
+        <div class="showdown-card game-over-card">
+          <h3>So long</h3>
+          <p class="game-over-line">Access blocked. Please close this tab to exit.</p>
+        </div>
+      </div>
+
+    <section id="opponent-select" class="panel hidden">
+      <div class="panel-heading">
+        <div>
+          <h2 class="opponent-title">Choose a Table</h2>
+          <p id="table-choice" aria-live="polite">Choose a duel or play a three-seat game.</p>
+          <label class="player-name-field">
+            <span>Player name</span>
+            <input id="player-name-input" type="text" placeholder="Player" maxlength="24" />
+          </label>
+          <div id="table-cast" class="hidden" aria-live="polite"></div>
+        </div>
+        <div class="table-actions">
+          <button id="start-game" class="primary" disabled>Start</button>
+          <button id="add-opponent" type="button" class="hidden" aria-haspopup="dialog" aria-controls="add-opponent-guide">
+            <span aria-hidden="true">＋</span> Add opponent
+          </button>
+        </div>
+      </div>
+      <div id="opponent-grid" class="opponent-grid"></div>
+      <nav id="opponent-pages" class="hidden" aria-label="Table pages">
+        <button type="button" id="previous-page" aria-controls="opponent-grid">Previous</button>
+        <span id="table-page" aria-live="polite"></span>
+        <button type="button" id="next-page" aria-controls="opponent-grid">Next</button>
+      </nav>
+    </section>
+
+    <dialog id="add-opponent-guide" aria-labelledby="add-opponent-title">
+      <form method="dialog">
+        <header>
+          <h2 id="add-opponent-title">Add an opponent</h2>
+          <button class="ghost" type="submit" autofocus>Close</button>
+        </header>
+        <div class="guide-body" tabindex="0">
+          <ol>
+            <li><strong>Start with a name.</strong> In Profile, give your opponent a unique ID such as <code>RiverGuest</code>. This becomes their folder name.</li>
+            <li><strong>Give them a voice.</strong> In Dialogue, enter one reply per line. For a bet of 25, <code>Make it {0}.</code> becomes “Make it 25.” Use Scenarios for special reactions.</li>
+            <li><strong>Match the art to the action.</strong> Enter filenames like <code>portrait.png</code> and <code>opening.png</code> in Profile. In Wardrobe, pair each item’s value and line with a file like <code>scenes/02.png</code> or <code>scenes/02.mp4</code>.</li>
+            <li><strong>Select Create character.</strong> The builder saves your lines in <code>character.json</code>. Copy the artwork into the folder below, keeping any subfolders. Replace <code>RiverGuest</code> with your ID.</li>
+          </ol>
+          <dl>
+            <dt>Media folder</dt>
+            <dd><code id="opponent-media-path">src/client/public/opponents/RiverGuest/</code></dd>
+            <dt>Saved character and dialogue</dt>
+            <dd><code id="opponent-profile-path">src/server/core/opponents/RiverGuest/character.json</code></dd>
+          </dl>
+          <p>Return to Choose a Table to see your opponent selected. If you copied the files later, use Refresh tables to reload the art.</p>
+        </div>
+        <footer>
+          <button id="refresh-tables" type="button" class="ghost">Refresh tables</button>
+          <a id="open-character-builder" href="/builder/" target="_blank" rel="noopener">Open Character Builder <span aria-hidden="true">↗</span></a>
+        </footer>
+      </form>
+    </dialog>
+
+    <section id="game-area" class="panel hidden">
+      <div class="topbar">
+        <div id="table-name"></div>
+        <div id="stage">not_started</div>
+        <div id="status-chip" class="status-chip">Not connected</div>
+        <span id="game-id" style="display: none;">-</span>
+      </div>
+
+      <div class="layout">
+        <div class="table-wrapper">
+          <div id="table" aria-live="polite">
+            <div id="media-window"></div>
+            <div id="table-overlay" aria-hidden="true"></div>
+            <div class="table-metric table-metric--call" aria-live="polite">
+              <span class="label">To Call</span>
+              <span id="call-amount">0</span>
+            </div>
+            <div class="table-metric table-metric--pot" aria-live="polite">
+              <span class="money-icon" aria-hidden="true"></span>
+              <span class="label">Pot</span>
+              <span id="pot">0</span>
+            </div>
+            <div class="hands"></div>
+            <div id="table-banner" class="banner hidden"></div>
+            <div class="message-stack">
+              <div id="message-line" class="message-line"></div>
+              <div class="wallet-actions">
+                <button id="rules-button" class="icon-button rules-button" type="button" aria-label="Show rules"></button>
+                <button id="settings-button" class="icon-button settings-button" type="button" aria-label="Settings"></button>
+                <button id="mobile-actions-button" class="icon-button mobile-actions-button" type="button" aria-controls="controls" aria-expanded="false">Actions</button>
+              </div>
+            </div>
+            <div class="wallet-bar" aria-live="polite"></div>
+            <div id="settings-panel" class="settings-panel hidden" role="dialog" aria-label="Settings">
+              <div class="settings-title">Settings</div>
+              <button id="sound-toggle" class="settings-toggle sound-toggle" type="button">
+                <span class="btn-icon btn-icon--sound" aria-hidden="true"></span>
+                <span class="sound-label">Sound: On</span>
+              </button>
+              <button id="settings-save" class="settings-toggle settings-action" type="button">
+                <span class="btn-icon btn-icon--save" aria-hidden="true"></span>
+                Save game
+              </button>
+              <button id="settings-load" class="settings-toggle settings-action" type="button">
+                <span class="btn-icon btn-icon--load" aria-hidden="true"></span>
+                Load game
+              </button>
+              <button id="settings-inventory" class="settings-toggle settings-action" type="button">
+                <span class="btn-icon btn-icon--inventory" aria-hidden="true"></span>
+                Player inventory
+              </button>
+              <button id="settings-quit" class="settings-toggle settings-action" type="button">Quit game</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="controls" class="controls">
+          <div class="buttons">
+            <div class="bet-row">
+              <button data-action="bet">Bet</button>
+              <input id="bet-amount" type="number" min="1" placeholder="Amount" />
+            </div>
+            <button data-action="raise">Raise</button>
+            <button data-action="stay">Stay</button>
+            <button data-action="call">Call</button>
+            <button data-action="fold">Fold</button>
+            <label id="drink-recipient" class="hidden">
+              Drink for
+              <select id="drink-target" aria-label="Drink recipient"></select>
+            </label>
+            <button data-action="drink">Buy drink (50)</button>
+          </div>
+          <div class="buttons secondary">
+            <div class="button-row">
+              <button data-mode="change_cards">Draw Cards</button>
+              <button id="draw-done" class="ghost hidden">Done</button>
+            </div>
+            <button id="switch-opponent" class="ghost">Choose Table</button>
+          </div>
+        </div>
+      </div>
+      <div id="bet-alert" class="bet-alert hidden" role="alert">
+        <div class="bet-alert__message"></div>
+      </div>
+      <div id="controls-scrim" class="controls-scrim hidden" aria-hidden="true"></div>
+      <div id="inventory-modal" class="resume-modal hidden" role="dialog" aria-modal="true">
+        <div class="resume-card inventory-card">
+          <h3>Inventory</h3>
+          <p id="inventory-line" class="resume-line">Items remaining: -</p>
+          <div id="inventory-items" class="inventory-items"></div>
+          <div class="resume-actions">
+            <button id="inventory-close" class="resume-button resume-button--resume" type="button">Close</button>
+          </div>
+        </div>
+      </div>
+      <div id="showdown-modal" class="showdown-modal hidden" role="dialog" aria-modal="true">
+        <div class="showdown-card">
+          <h3 id="result-title">Showdown</h3>
+          <div id="result-hands"></div>
+          <div class="showdown-summary">
+            <div id="showdown-winner-line" class="showdown-summary__winner"></div>
+            <div id="showdown-reason-line" class="showdown-summary__reason"></div>
+          </div>
+          <button id="showdown-proceed" class="ghost">Proceed</button>
+        </div>
+      </div>
+      <div id="game-over-modal" class="showdown-modal hidden" role="dialog" aria-modal="true">
+        <div class="showdown-card game-over-card">
+          <h3 id="game-over-title">Game Over</h3>
+          <p class="game-over-line" id="game-over-winner"></p>
+          <div class="game-over-actions">
+            <button id="game-over-new" class="primary">Choose Table</button>
+            <button id="game-over-quit" class="ghost">Quit</button>
+          </div>
+        </div>
+      </div>
+      <div id="hand-modal" class="showdown-modal hand-modal hidden" role="dialog" aria-modal="true">
+        <div class="showdown-card hand-modal-card">
+          <h3 id="hand-modal-title">Your Hand</h3>
+          <p id="hand-modal-message" class="hand-modal-message hidden">Select cards to draw.</p>
+          <div id="hand-modal-cards" class="hand-modal-cards"></div>
+          <div class="hand-modal-actions">
+            <button id="hand-modal-proceed" class="ghost">Proceed</button>
+            <button id="hand-modal-done" class="primary hidden">Done</button>
+          </div>
+        </div>
+      </div>
+      <div id="rules-modal" class="rules-modal hidden" role="dialog" aria-modal="true" aria-label="Game rules">
+        <div class="rules-card">
+          <button id="rules-close" class="ghost rules-close" type="button">Close</button>
+          <img src="assets/rules.jpg" alt="Game rules" />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="./static/app.js"></script>
+</body>
+</html>

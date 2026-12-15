@@ -1,0 +1,91 @@
+{
+  "id": "Lawra",
+  "name": "Lawra",
+  "currency": "Money",
+  "brashness": 0,
+  "portrait": "rich/portrait.png",
+  "openingMedia": "rich/1.png",
+  "intro": "",
+  "wardrobe": [
+    {
+      "item": "belt",
+      "value": 100,
+      "line": "Oops, there goes my belt.",
+      "media": "rich/2.png"
+    },
+    {
+      "item": "top",
+      "value": 100,
+      "line": "Time for me to go topless!",
+      "media": "rich/3.png"
+    },
+    {
+      "item": "skirt",
+      "value": 100,
+      "line": "Looks like I'm taking off my last piece.",
+      "media": "rich/4.png"
+    }
+  ],
+  "ending": [],
+  "dialogue": {
+    "shuffle": [],
+    "pot": [
+      "The pot is still growing."
+    ],
+    "deal": [
+      "Let's shuffle!"
+    ],
+    "bet": [
+      "I'm going to bet {0}."
+    ],
+    "raise": [
+      "I'm raising you by {0}."
+    ],
+    "call": [
+      "Call!"
+    ],
+    "stay": [
+      "I'm staying."
+    ],
+    "fold": [
+      "Folding!"
+    ],
+    "newCards": [
+      "I'd like {0} cards."
+    ],
+    "holdCards": [
+      "My cards are fine as they are."
+    ],
+    "reveal": [
+      "I have {0}."
+    ],
+    "win": [
+      "My win!",
+      "Too bad, I thought I lost this one.",
+      "Try harder!",
+      "Next time, you might just win.",
+      "I don't know if my luck will hold out."
+    ],
+    "lose": [
+      "Oh, I lost!",
+      "Hehe, my loss.",
+      "Oh no!",
+      "The cards want me to strip, too.",
+      "I was going for a royal flush!"
+    ],
+    "oppFold": [
+      "Aw, alright."
+    ],
+    "oppStrip": [
+      "Looks like you're taking something off!"
+    ],
+    "tipsy": [],
+    "triumph": [
+      "Try again sometime!"
+    ],
+    "out": [
+      "You've beaten me! I'll go and clean up our wagon."
+    ]
+  },
+  "scenarios": []
+}

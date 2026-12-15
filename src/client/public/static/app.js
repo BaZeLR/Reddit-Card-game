@@ -5,6 +5,14 @@ const sections = {
 };
 const statusChip = document.getElementById("status-chip");
 const opponentGrid = document.getElementById("opponent-grid");
+const opponentPages = document.getElementById("opponent-pages");
+const previousPage = document.getElementById("previous-page");
+const nextPage = document.getElementById("next-page");
+const tablePage = document.getElementById("table-page");
+const tableChoice = document.getElementById("table-choice");
+const choicePrompt = tableChoice.textContent;
+const tablesPerPage = 9;
+let currentPage = 0;
 const startButton = document.getElementById("start-game");
 const playerNameInput = document.getElementById("player-name-input");
 const ageYesButton = document.getElementById("age-yes");
@@ -12,32 +20,22 @@ const ageNoButton = document.getElementById("age-no");
 const ageExitModal = document.getElementById("age-exit-modal");
 const betInput = document.getElementById("bet-amount");
 const betButton = document.querySelector('button[data-action="bet"]');
-const playerHandEl = document.getElementById("player-hand");
-const opponentHandEl = document.getElementById("opponent-hand");
-const playerWallet = document.getElementById("player-wallet");
-const opponentWallet = document.getElementById("opponent-wallet");
+const hands = document.querySelector("#table .hands");
+const walletBar = document.querySelector(".wallet-bar");
+const resultHands = document.getElementById("result-hands");
+const drinkRecipient = document.getElementById("drink-recipient");
+const drinkTarget = document.getElementById("drink-target");
+const drinkButton = document.querySelector('[data-action="drink"]');
+const castLabel = document.getElementById("table-cast");
 const drawDoneButton = document.getElementById("draw-done");
 const drawButton = document.querySelector('button[data-mode="change_cards"]');
 const switchOpponentButton = document.getElementById("switch-opponent");
-let messagesEl = document.getElementById("messages");
-if (!messagesEl) {
-  messagesEl = document.createElement("ul");
-  messagesEl.id = "messages";
-  messagesEl.style.display = "none";
-  document.body.appendChild(messagesEl);
-}
 const mediaWindow = document.getElementById("media-window");
 const bannerEl = document.getElementById("table-banner");
 const messageLine = document.getElementById("message-line");
 const betAlert = document.getElementById("bet-alert");
 const betAlertMessage = betAlert ? betAlert.querySelector(".bet-alert__message") : null;
 const showdownModal = document.getElementById("showdown-modal");
-const showdownPlayerName = document.getElementById("showdown-player-name");
-const showdownPlayerHand = document.getElementById("showdown-player-hand");
-const showdownOpponentName = document.getElementById("showdown-opponent-name");
-const showdownOpponentHand = document.getElementById("showdown-opponent-hand");
-const showdownPlayerCards = document.getElementById("showdown-player-cards");
-const showdownOpponentCards = document.getElementById("showdown-opponent-cards");
 const showdownWinnerLine = document.getElementById("showdown-winner-line");
 const showdownReasonLine = document.getElementById("showdown-reason-line");
 const showdownProceed = document.getElementById("showdown-proceed");
@@ -71,16 +69,21 @@ let betAlertTimer = null;
 
 let selectedOpponent = null;
 let gameId = null;
-let portraitsByName = {};
+let focusSeat = 1;
+let mediaSteps = [];
+let seatViews = [];
+let actionPending = false;
 let currentState = null;
 let lastStage = null;
 let autoAdvancePending = false;
 let drawSelectionEnabled = false;
+let playerDrawnThisPhase = false;
 let selectedCardIndices = new Set();
 let messageCursor = 0;
 let messagePlaybackQueue = [];
 let messagePlaybackTimer = null;
 let messagePlaybackActive = false;
+let displayedMedia = null;
 let anteVisualActive = false;
 let anteVisualRemaining = 0;
 let anteVisualPot = null;
@@ -91,7 +94,7 @@ let soundEnabled = true;
 let stripSfxIndex = 0;
 let dealInProgress = false;
 let pendingDealAnimation = false;
-let dealDisplayState = null;
+
 
 document.addEventListener(
   "pointerdown",
@@ -102,15 +105,15 @@ document.addEventListener(
 );
 
 const SFX = {
-  shuffle: "assets/sfx/shuffle/riffle-card-shuffle-104313.mp3",
-  deal: "assets/sfx/shuffle/playing-cards-being-delt-29099.mp3",
-  flip: "assets/sfx/shuffle/flipcard-91468.mp3",
-  money: "assets/sfx/money/handfull-of-poker-chips-95810.mp3",
-  win: "assets/sfx/winning-82808.mp3",
+  shuffle: "assets/SFX/shuffle/riffle-card-shuffle-104313.mp3",
+  deal: "assets/SFX/shuffle/playing-cards-being-delt-29099.mp3",
+  flip: "assets/SFX/shuffle/flipcard-91468.mp3",
+  money: "assets/SFX/money/handfull-of-poker-chips-95810.mp3",
+  win: "assets/SFX/winning-82808.mp3",
   strip: [
-    "assets/sfx/strip/throwing-clothes-on-the-floor-2-48133.mp3",
-    "assets/sfx/strip/impact-clothes-308657.mp3",
-    "assets/sfx/strip/clothing-impact-42290.mp3",
+    "assets/SFX/strip/throwing-clothes-on-the-floor-2-48133.mp3",
+    "assets/SFX/strip/impact-clothes-308657.mp3",
+    "assets/SFX/strip/clothing-impact-42290.mp3",
   ],
 };
 
@@ -125,7 +128,8 @@ const NEW_ROUND_VIDEOS = [
 ];
 
 let newRoundVideoEl = null;
-let newRoundVideoPlaying = false;
+let stopRoundVideo = null;
+let previousRoundVideo = null;
 let opponentVideoEl = null;
 
 function resolveMediaSrc(mediaSrc) {
@@ -158,9 +162,21 @@ function ensureOpponentVideoEl() {
   return video;
 }
 
+// Keep each duel illustration between the hands, including in restored games.
+const sceneArt = new Image();
+sceneArt.onload = () => {
+  sections.game.classList.toggle("duel-art", !selectedOpponent?.seats);
+  sections.game.style.setProperty("--art-ratio", sceneArt.naturalHeight / sceneArt.naturalWidth);
+};
+
 function setMediaWindowMedia(mediaSrc) {
   if (!mediaWindow) return;
   const resolved = resolveMediaSrc(mediaSrc);
+  const isVideo = resolved?.toLowerCase().endsWith(".mp4");
+  if (!resolved || isVideo) {
+    sceneArt.removeAttribute("src");
+    sections.game.classList.remove("duel-art");
+  }
   if (!resolved) {
     mediaWindow.style.backgroundImage = "none";
     if (opponentVideoEl) {
@@ -170,12 +186,11 @@ function setMediaWindowMedia(mediaSrc) {
     }
     return;
   }
-  const isVideo = resolved.toLowerCase().endsWith(".mp4");
   if (isVideo) {
     const video = ensureOpponentVideoEl();
     if (video) {
       mediaWindow.style.backgroundImage = "none";
-      if (video.src !== resolved) {
+      if (video.getAttribute("src") !== resolved) {
         video.src = resolved;
         video.currentTime = 0;
       }
@@ -190,16 +205,27 @@ function setMediaWindowMedia(mediaSrc) {
       opponentVideoEl.removeAttribute("src");
       opponentVideoEl.load();
     }
+    if (sceneArt.getAttribute("src") !== resolved) sceneArt.src = resolved;
     mediaWindow.style.backgroundImage = `url('${resolved}')`;
   }
 }
 
+const activeSounds = new Set();
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) return;
+  for (const sound of activeSounds) sound.pause();
+  activeSounds.clear();
+});
+
 function playSfx(path, { volume = 0.6, rate = 1 } = {}) {
-  if (!audioEnabled || !soundEnabled || !path) return;
+  if (!audioEnabled || !soundEnabled || !path || document.hidden) return;
   const audio = new Audio(path);
   audio.volume = volume;
   audio.playbackRate = rate;
-  audio.play().catch(() => {});
+  activeSounds.add(audio);
+  const release = () => activeSounds.delete(audio);
+  audio.onended = audio.onerror = release;
+  audio.play().catch(release);
 }
 
 function playMoney(count) {
@@ -235,13 +261,13 @@ function ensureNewRoundVideoEl() {
 }
 
 function pickNewRoundVideo() {
-  if (!NEW_ROUND_VIDEOS.length) return null;
-  const index = Math.floor(Math.random() * NEW_ROUND_VIDEOS.length);
-  return NEW_ROUND_VIDEOS[index];
+  const choices = NEW_ROUND_VIDEOS.filter((src) => src !== previousRoundVideo);
+  previousRoundVideo = choices[Math.floor(Math.random() * choices.length)] || NEW_ROUND_VIDEOS[0];
+  return previousRoundVideo;
 }
 
 function playNewRoundVideo() {
-  if (!mediaWindow || !NEW_ROUND_VIDEOS.length || newRoundVideoPlaying) {
+  if (!mediaWindow || !NEW_ROUND_VIDEOS.length || stopRoundVideo) {
     return Promise.resolve(false);
   }
   const video = ensureNewRoundVideoEl();
@@ -249,47 +275,27 @@ function playNewRoundVideo() {
   if (!video || !src) {
     return Promise.resolve(false);
   }
-  newRoundVideoPlaying = true;
   video.classList.add("is-visible");
   video.src = src;
   video.currentTime = 0;
   return new Promise((resolve) => {
-    let done = false;
-    const finish = () => {
-      if (done) return;
-      done = true;
-      newRoundVideoPlaying = false;
+    const finish = (played = false) => {
+      if (stopRoundVideo !== finish) return;
+      stopRoundVideo = null;
+      clearTimeout(maxTimer);
+      video.onended = video.onerror = null;
       video.pause();
       video.removeAttribute("src");
       video.load();
       video.classList.remove("is-visible");
-      video.onended = null;
-      video.onerror = null;
-      resolve(true);
+      resolve(played);
     };
+    stopRoundVideo = finish;
     const maxTimer = setTimeout(finish, 8000);
-    video.onended = () => {
-      clearTimeout(maxTimer);
-      finish();
-    };
-    video.onerror = () => {
-      clearTimeout(maxTimer);
-      finish();
-    };
-    const promise = video.play();
-    if (promise && typeof promise.catch === "function") {
-      promise.catch(() => {
-        clearTimeout(maxTimer);
-        finish();
-      });
-    }
+    video.onended = () => finish(true);
+    video.onerror = () => finish();
+    video.play().catch(() => finish());
   });
-}
-
-function parseAmount(text) {
-  if (!text) return null;
-  const match = text.match(/\$(\d+)/);
-  return match ? Number(match[1]) : null;
 }
 
 function isBigBet(amount, state) {
@@ -311,9 +317,15 @@ function getAnteIndexFromTags(tags) {
   return null;
 }
 
+function anteAmount(state) {
+  const first = state?.messageQueue?.find((message) => message.tags?.includes("ante"));
+  const amount = first?.tags.find((tag) => tag.startsWith("pot_"));
+  return amount ? Number(amount.slice(4)) : state?.ante ?? 0;
+}
+
 function setupAnteVisual(state, messages) {
   if (anteVisualActive) return;
-  const ante = Number(state?.ante ?? 0);
+  const ante = Number(anteAmount(state));
   if (!Number.isFinite(ante) || ante <= 0) return;
   const counts = new Map();
   let total = 0;
@@ -345,7 +357,7 @@ function setupAnteVisual(state, messages) {
 function applyAnteVisualStep(msg, state) {
   if (!anteVisualActive) return;
   if (!Array.isArray(msg.tags) || !msg.tags.includes("ante")) return;
-  const ante = Number(state?.ante ?? 0);
+  const ante = Number(anteAmount(state));
   if (!Number.isFinite(ante) || ante <= 0) return;
   if (!Array.isArray(anteVisualMoney)) return;
   const idx = getAnteIndexFromTags(msg.tags);
@@ -370,7 +382,6 @@ function playSfxForMessage(msg, state) {
   if (!msg) return;
   const text = msg.text || "";
   const tags = Array.isArray(msg.tags) ? msg.tags : [];
-  const assoc = msg.assoc_action || "";
 
   if (tags.includes("shuffle")) {
     playSfx(SFX.shuffle, { volume: 0.65 });
@@ -404,8 +415,9 @@ function playSfxForMessage(msg, state) {
     playSfx(SFX.flip, { volume: 0.6 });
     return;
   }
-  if ((tags.includes("bet") || tags.includes("call") || tags.includes("raise")) && text.includes("$")) {
-    const amount = parseAmount(text);
+  const potDelta = tags.find((tag) => tag.startsWith("pot_"));
+  if (potDelta) {
+    const amount = Number(potDelta.slice(4));
     playMoney(isBigBet(amount, state) ? 5 : 3);
     return;
   }
@@ -414,7 +426,8 @@ function playSfxForMessage(msg, state) {
   }
 }
 
-const API_BASE = window.location.hostname.includes('devvit.net') ? '/api' : '';
+const isReddit = document.documentElement.dataset.platform === "reddit";
+const API_BASE = isReddit ? "/api" : "";
 
 async function api(path, options = {}) {
   const resp = await fetch(`${API_BASE}${path}`, {
@@ -450,6 +463,7 @@ function isMobileLayout() {
 
 function setControlsOpen(open) {
   document.body.classList.toggle("controls-open", open);
+  mobileActionsButton.setAttribute("aria-expanded", String(open));
   if (controlsScrim) {
     controlsScrim.classList.toggle("hidden", !open);
   }
@@ -507,7 +521,9 @@ function openInventoryModal() {
       if (!remainingItems.length) {
         const empty = document.createElement("div");
         empty.className = "inventory-empty";
-        empty.textContent = "No items remaining.";
+        empty.textContent = player.bettingFunds > 0
+          ? player.bettingFunds + " " + currentState.currency + " left from the last item."
+          : "No items remaining.";
         inventoryItems.appendChild(empty);
       } else {
         remainingItems.forEach((item) => {
@@ -539,43 +555,84 @@ function closeRulesModal() {
   }
 }
 
+function showTablePage(page) {
+  const cards = Array.from(opponentGrid.children);
+  const pages = Math.ceil(cards.length / tablesPerPage);
+  currentPage = page;
+  cards.forEach((card, i) => {
+    card.classList.toggle("hidden", Math.floor(i / tablesPerPage) !== page);
+  });
+  opponentPages.classList.toggle("hidden", pages <= 1);
+  previousPage.disabled = page === 0;
+  nextPage.disabled = page === pages - 1;
+  tablePage.textContent = "Page " + (page + 1) + " of " + pages;
+}
+
+previousPage.addEventListener("click", () => showTablePage(currentPage - 1));
+nextPage.addEventListener("click", () => showTablePage(currentPage + 1));
+
 function renderOpponents(list) {
-  opponentGrid.innerHTML = "";
+  opponentGrid.replaceChildren();
+  playerNameInput.closest("label").classList.remove("hidden");
+  castLabel.classList.add("hidden");
   list.forEach((opp) => {
     const display = opp.displayName || opp.name;
-    const card = document.createElement("div");
+    const card = document.createElement("button");
+    card.type = "button";
     card.className = "opponent-card";
     card.dataset.name = opp.name;
+    card.dataset.display = display;
+    card.setAttribute("aria-pressed", "false");
     const img = document.createElement("img");
     img.src = opp.portrait || "/cards/backred.png";
-    img.alt = `${display} portrait`;
-    const name = document.createElement("div");
+    img.alt = "";
+    const name = document.createElement("strong");
     name.textContent = display;
-    card.appendChild(img);
-    card.appendChild(name);
+    const format = document.createElement("span");
+    format.textContent = opp.seats ? opp.seats.length + " players" : "Duel";
+    card.append(img, name, format);
     card.addEventListener("click", () => {
       selectedOpponent = { ...opp, display };
-      document.querySelectorAll(".opponent-card").forEach((c) => c.classList.remove("active"));
-      card.classList.add("active");
-      startButton.disabled = false;
-      const mediaSrc = (opp.media && opp.media[0]) || opp.portrait;
-      if (mediaSrc) {
-        setMediaWindowMedia(mediaSrc);
+      tableChoice.textContent = display + " selected";
+      focusSeat = opp.seats ? 0 : 1;
+      mediaSteps = [];
+      seatViews = [];
+      opponentGrid.querySelectorAll(".opponent-card").forEach((entry) => {
+        entry.classList.toggle("active", entry === card);
+        entry.setAttribute("aria-pressed", String(entry === card));
+      });
+      playerNameInput.closest("label").classList.toggle("hidden", !!opp.seats);
+      castLabel.classList.toggle("hidden", !opp.seats);
+      if (opp.seats) {
+        const [human, ...others] = opp.seats;
+        castLabel.textContent = "Play as " + human.displayName + " against " +
+          others.map((seat) => seat.displayName).join(" and ");
       }
+      startButton.disabled = false;
+      const preview = opp.seats?.[0] || opp;
+      setMediaWindowMedia(preview.media?.[0] || preview.portrait);
     });
     opponentGrid.appendChild(card);
   });
+  showTablePage(0);
 }
 
 function selectOpponentByName(name) {
   if (!name || !opponentGrid) return false;
-  const card = opponentGrid.querySelector(`.opponent-card[data-name="${name}"]`);
-  if (!card) return false;
-  card.click();
+  const cards = Array.from(opponentGrid.children);
+  const index = cards.findIndex(
+    (entry) => entry.dataset.name === name || entry.dataset.display === name
+  );
+  if (index < 0) return false;
+  showTablePage(Math.floor(index / tablesPerPage));
+  cards[index].click();
   return true;
 }
 
 async function loadOpponents() {
+  opponentPages.classList.add("hidden");
+  tableChoice.textContent = choicePrompt;
+  startButton.disabled = true;
   try {
     const data = await api("/opponents");
     if (data.length === 0) {
@@ -583,13 +640,50 @@ async function loadOpponents() {
         { name: "Unknown Challenger", displayName: "Unknown Challenger", portrait: null },
       ]);
     } else {
-      portraitsByName = Object.fromEntries(data.map((o) => [o.name, o.portrait]));
       renderOpponents(data);
     }
-  } catch (err) {
+  } catch {
     setStatus("Could not load opponents");
     renderOpponents([{ name: "Fallback Opponent", displayName: "Fallback Opponent", portrait: null }]);
   }
+}
+
+if (!isReddit && ["127.0.0.1", "localhost"].includes(location.hostname)) {
+  const addOpponent = document.getElementById("add-opponent");
+  const guide = document.getElementById("add-opponent-guide");
+  addOpponent.classList.remove("hidden");
+  addOpponent.addEventListener("click", async () => {
+    guide.showModal();
+    try {
+      const paths = await api("/builder/paths");
+      document.getElementById("opponent-media-path").textContent = paths.media.replace("{ID}", "RiverGuest");
+      document.getElementById("opponent-profile-path").textContent = paths.profile.replace("{ID}", "RiverGuest");
+    } catch {
+      // Keep the project-relative examples if the local paths are unavailable.
+    }
+  });
+
+  let createdOpponent = null;
+  const inPicker = () => !gameId && !sections.opponentSelect.classList.contains("hidden");
+
+  async function refreshTables() {
+    if (!inPicker()) return;
+    const id = createdOpponent || selectedOpponent?.name;
+    createdOpponent = null;
+    guide.close();
+    await loadOpponents();
+    if (inPicker() && id) selectOpponentByName(id);
+  }
+
+  document.getElementById("refresh-tables").addEventListener("click", refreshTables);
+  window.addEventListener("storage", (event) => {
+    if (event.key !== "poker-created-character" || !event.newValue || !inPicker()) return;
+    createdOpponent = event.newValue;
+    if (document.hasFocus()) refreshTables();
+  });
+  window.addEventListener("focus", () => {
+    if (createdOpponent) refreshTables();
+  });
 }
 
 function cardImagePath(card) {
@@ -604,10 +698,8 @@ function renderCards(container, cards, reveal, options = {}) {
     selectable = false,
     selectedIndices = new Set(),
     onToggle,
-    revealIndices = null,
     padToFive = true,
   } = options;
-  const revealSet = Array.isArray(revealIndices) ? new Set(revealIndices) : null;
   container.innerHTML = "";
   const base = cards && cards.length ? cards : [];
   const list = padToFive ? [...base, {}, {}, {}, {}, {}].slice(0, 5) : base;
@@ -617,9 +709,8 @@ function renderCards(container, cards, reveal, options = {}) {
     const img = document.createElement("div");
     img.className = "card-face";
     const backImg = "/cards/backred.png";
-    const faceImg = cardImagePath(cardData);
-    const showFace = reveal || (revealSet && revealSet.has(index));
-    img.style.backgroundImage = showFace && faceImg ? `url('${faceImg}')` : `url('${backImg}')`;
+    const image = reveal ? cardImagePath(cardData) : null;
+    img.style.backgroundImage = `url('${image || backImg}')`;
     card.appendChild(img);
     const canSelect =
       selectable && typeof onToggle === "function" && cardData && cardData.suit && cardData.value;
@@ -637,13 +728,17 @@ function renderCards(container, cards, reveal, options = {}) {
   });
 }
 
+function messageText(msg) {
+  if (!msg.text) return "";
+  if (!msg.name || msg.text.startsWith(msg.name + " ")) return msg.text;
+  return msg.name + ": " + msg.text;
+}
+
 function lastMessageText(state) {
   const queue = state.messageQueue || [];
   if (!queue.length) return "";
-  const lastAI = [...queue].reverse().find((m) => m.name);
-  if (lastAI) {
-    return `${lastAI.name}: ${lastAI.text || ""}`;
-  }
+  const lastAI = [...queue].reverse().find((m) => m.name && m.text);
+  if (lastAI) return messageText(lastAI);
   const lastSystem = queue[queue.length - 1];
   return lastSystem.text || "";
 }
@@ -657,22 +752,30 @@ function showBanner(text) {
 }
 
 function setControlsDisabled(disabled) {
-  if (!sections.game || sections.game.classList.contains("hidden")) {
-    return;
-  }
-  document.querySelectorAll('button[data-action], button[data-mode]').forEach((btn) => {
-    btn.disabled = disabled;
-  });
-  if (drawDoneButton) {
-    drawDoneButton.disabled = disabled || !drawSelectionEnabled;
-  }
-  if (betInput) {
-    betInput.disabled = disabled;
-  }
+  const state = currentState;
+  const player = state?.characters[0];
+  const turn = !disabled && !actionPending && state?.currentlyOn === 0 &&
+    !player?.eliminated && !player?.folded;
+  const betting = turn && ["bet_and_stay", "raise_and_call", "bet_and_call"].includes(state.gameStage);
+  const owing = player?.owed > 0;
+  const room = maxAllowedBet(state);
+  const canRaise = betting && (room === null || room > 0);
+  betButton.disabled = !canRaise || owing;
+  betInput.disabled = !canRaise;
+  betInput.placeholder = room > 0 ? "≤" + room : "Bet";
+  document.querySelector('[data-action="raise"]').disabled = !canRaise || !owing;
+  document.querySelector('[data-action="stay"]').disabled = !betting || owing;
+  document.querySelector('[data-action="call"]').disabled = !betting || !owing;
+  document.querySelector('[data-action="fold"]').disabled = !betting;
+  drinkButton.disabled = drinkTarget.disabled = !betting || !drinkTarget.value;
+  drawButton.disabled = drawDoneButton.disabled = handModalDone.disabled = !turn || !drawSelectionEnabled;
+  mobileActionsButton.disabled = !turn;
+  betInput.classList.toggle("pulse-border", canRaise);
 }
 
 function enqueueMessages(queue) {
   if (!Array.isArray(queue) || queue.length === 0) {
+    stopRoundVideo?.();
     messageCursor = 0;
     messagePlaybackQueue = [];
     messagePlaybackActive = false;
@@ -717,74 +820,112 @@ function enqueueMessages(queue) {
   }
 }
 
-function renderHands(player, opponent, revealOpponentCards, override = null) {
-  const display = override || {};
-  const playerCards = display.playerCards ?? player.cards;
-  const opponentCards = display.opponentCards ?? opponent.cards;
-  const revealPlayer = display.revealPlayer ?? true;
-  const revealOpponent = display.revealOpponent ?? revealOpponentCards;
-  const padToFive = display.padToFive !== undefined ? display.padToFive : true;
-  if (playerHandEl) {
-    renderCards(playerHandEl, playerCards, revealPlayer, {
-      selectable: drawSelectionEnabled && !dealInProgress,
+function setupSeats(state) {
+  sections.game.classList.toggle("three-seats", state.characters.length === 3);
+  hands.replaceChildren();
+  walletBar.replaceChildren();
+  resultHands.replaceChildren();
+  seatViews = state.characters.map((seat, index) => {
+    const key = index === 0 ? "player" : index === 1 ? "opponent" : "opponent-" + index;
+    const role = index === 0 ? "player" : "opponent";
+    const hand = document.createElement("div");
+    hand.className = "hand " + role;
+    const cards = document.createElement("div");
+    cards.className = "cards-row";
+    cards.id = key + "-hand";
+    cards.setAttribute("aria-label", seat.name + " cards");
+    hand.append(cards);
+    hands.append(hand);
+
+    const wallet = document.createElement("button");
+    wallet.type = "button";
+    wallet.className = "wallet " + role;
+    wallet.id = key + "-wallet";
+    wallet.innerHTML = '<span class="name"></span><span class="money"></span><span class="seat-status"></span>';
+    const name = wallet.querySelector(".name");
+    const money = wallet.querySelector(".money");
+    name.id = key + "-name";
+    name.textContent = seat.name;
+    money.id = key + "-money";
+    walletBar.append(wallet);
+    if (index === 0 && !selectedOpponent?.seats) {
+      wallet.title = "View your cards";
+      wallet.addEventListener("click", () => cards.click());
+    } else {
+      wallet.title = "View " + seat.name;
+      wallet.addEventListener("click", () => {
+        focusSeat = index;
+        if (index > 0 && drinkTarget.querySelector('option[value="' + index + '"]:enabled')) {
+          drinkTarget.value = String(index);
+        }
+        if (!messagePlaybackActive) showOpponentMedia(currentState);
+      });
+    }
+    if (index === 0) {
+      cards.addEventListener("click", () => {
+        if (messagePlaybackActive || currentState.characters[0].eliminated) return;
+        openHandModal(drawSelectionEnabled ? "draw" : "view");
+      });
+    }
+
+    const result = document.createElement("div");
+    result.className = "showdown-hand";
+    result.innerHTML = '<div class="showdown-hand__label"><span></span>' +
+      '<span class="showdown-hand__value"></span></div><div class="showdown-cards"></div>';
+    const resultName = result.querySelector("span");
+    resultName.id = "showdown-" + key + "-name";
+    resultName.textContent = seat.name;
+    const value = result.querySelector(".showdown-hand__value");
+    value.id = "showdown-" + key + "-hand";
+    const resultCards = result.querySelector(".showdown-cards");
+    resultCards.id = "showdown-" + key + "-cards";
+    resultHands.append(result);
+    return { wallet, money, status: wallet.querySelector(".seat-status"), cards, result, value, resultCards };
+  });
+  drinkRecipient.classList.toggle("hidden", seatViews.length < 3);
+  drinkTarget.replaceChildren();
+}
+
+function renderHands(state, dealing = null) {
+  state.characters.forEach((seat, idx) => {
+    const view = seatViews[idx];
+    const cards = dealing ? dealing[idx] : seat.cards;
+    const shownAtShowdown = state.revealHands && !seat.folded && seat.cards.length === 5;
+    const reveal = !dealing && (idx === 0 || shownAtShowdown);
+    view.cards.classList.toggle("folded", seat.folded === true);
+    renderCards(view.cards, seat.eliminated && !shownAtShowdown ? [] : cards, reveal, {
+      selectable: idx === 0 && drawSelectionEnabled && !dealing,
       selectedIndices: selectedCardIndices,
-      onToggle: (idx) => toggleCardSelection(idx, playerCards),
-      padToFive,
+      onToggle: (i) => toggleCardSelection(i, cards),
+      padToFive: false,
     });
-  }
-  if (opponentHandEl) {
-    renderCards(opponentHandEl, opponentCards, revealOpponent, {
-      revealIndices: opponent.revealedIndices || [],
-      padToFive,
-    });
-  }
+  });
 }
 
 async function playDealAnimation(state) {
   if (dealInProgress) return false;
-  const playerCards = state?.characters?.[0]?.cards || [];
-  const opponentCards = state?.characters?.[1]?.cards || [];
-  if (playerCards.length < 5 || opponentCards.length < 5) {
-    pendingDealAnimation = false;
-    return false;
-  }
-  dealInProgress = true;
   pendingDealAnimation = false;
-  dealDisplayState = {
-    playerCards: [],
-    opponentCards: [],
-    revealPlayer: false,
-    revealOpponent: false,
-    padToFive: false,
-  };
-  renderHands(state.characters[0], state.characters[1], false, dealDisplayState);
+  const seats = state.characters;
+  const order = seats.map((_, i) => (state.dealer + i + 1) % seats.length)
+    .filter((i) => !seats[i].eliminated && seats[i].cards.length === 5);
+  if (!order.length) return false;
+  dealInProgress = true;
+  const dealing = seats.map(() => []);
+  const interval = 360 / order.length;
   const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-  const firstIdx = Number.isFinite(state.currentlyOn) ? state.currentlyOn : 0;
-  const dealerIdx = Number.isFinite(state.dealer) ? state.dealer : (firstIdx === 0 ? 1 : 0);
-  const order = [firstIdx, dealerIdx].filter((idx, pos, arr) => idx >= 0 && idx < 2 && arr.indexOf(idx) === pos);
-  if (order.length < 2) {
-    order.push(firstIdx === 0 ? 1 : 0);
-  }
-  for (let i = 0; i < 5; i += 1) {
+  for (let card = 0; card < 5; card++) {
     for (const idx of order) {
-      if (idx === 0) {
-        dealDisplayState.playerCards.push(playerCards[i]);
-      } else {
-        dealDisplayState.opponentCards.push(opponentCards[i]);
-      }
-      renderHands(state.characters[0], state.characters[1], false, dealDisplayState);
-      await delay(180);
+      if (state !== currentState) return false;
+      dealing[idx].push(seats[idx].cards[card]);
+      renderHands(state, dealing);
+      window.animateCardBack?.(seatViews[idx].cards.lastElementChild, interval);
+      await delay(interval);
     }
   }
-  dealDisplayState.revealPlayer = true;
-  renderHands(state.characters[0], state.characters[1], false, dealDisplayState);
-  playSfx(SFX.flip, { volume: 0.6 });
-  await delay(200);
-  playSfx(SFX.flip, { volume: 0.6 });
-  await delay(200);
+  if (state !== currentState) return false;
   dealInProgress = false;
-  dealDisplayState = null;
-  renderHands(state.characters[0], state.characters[1], state.revealHands === true, null);
+  renderHands(state);
+  playSfx(SFX.flip, { volume: 0.6 });
   return true;
 }
 
@@ -800,7 +941,17 @@ function getMessageHoldMs(msg) {
 function playNextMessage() {
   if (!messagePlaybackQueue.length) {
     messagePlaybackActive = false;
-    setControlsDisabled(false);
+    if (currentState?.revealHands) {
+      // Now display the settled wallets, winner and result panel.
+      renderState(currentState);
+      return;
+    }
+    const finished = currentState?.gameStage === "game_over";
+    setControlsDisabled(finished);
+    showOpponentMedia(currentState);
+    if (finished) gameOverModal?.classList.remove("hidden");
+    else if (showResult(currentState)) showdownModal.classList.remove("hidden");
+    else if (drawSelectionEnabled) openHandModal("draw");
     if (messageLine && (!currentState || !lastMessageText(currentState))) {
       messageLine.textContent = "Waiting for action...";
     }
@@ -809,31 +960,51 @@ function playNextMessage() {
   messagePlaybackActive = true;
   setControlsDisabled(true);
   const msg = messagePlaybackQueue.shift();
-  const line = msg.name ? `${msg.name}: ${msg.text || ""}` : msg.text || "";
+  const line = messageText(msg);
   const holdMs = getMessageHoldMs(msg);
+  const state = currentState;
+  if (msg.showdown && state.revealHands) {
+    document.getElementById("stage").textContent = "Showdown";
+    document.getElementById("call-amount").textContent = "0";
+    document.getElementById("pot").textContent = msg.showdown.pot;
+    setStatus("Bets closed");
+    renderSeats(state, msg.showdown);
+    renderHands(state);
+  } else if (msg.assoc_action === "round_two") {
+    document.getElementById("stage").textContent = "Final bet";
+  }
+  const speaker = state.characters.findIndex((seat) => seat.name === msg.name);
+  if (speaker >= 0 && Number.isInteger(msg.stripIndex)) mediaSteps[speaker] = msg.stripIndex;
+  if (speaker >= 0 && (speaker > 0 || selectedOpponent?.seats)) {
+    showSeatMedia(speaker);
+  }
+  if (msg.media) setMediaWindowMedia(msg.media);
+  if (messageLine) messageLine.textContent = line;
   const waitForVideo =
     msg.assoc_action === "start_round" ? playNewRoundVideo() : Promise.resolve(false);
   if (messagePlaybackTimer) {
     clearTimeout(messagePlaybackTimer);
   }
   waitForVideo.then((played) => {
-    if (messageLine) {
-      messageLine.textContent = line;
-    }
+    if (state !== currentState) return;
     playSfxForMessage(msg, currentState);
     applyAnteVisualStep(msg, currentState);
     const waitForDeal =
       msg.tags && msg.tags.includes("deal") ? playDealAnimation(currentState) : Promise.resolve(false);
     waitForDeal.then((dealt) => {
-      const delay = msg.assoc_action === "start_round" ? 200 : played || dealt ? 200 : holdMs;
-      messagePlaybackTimer = setTimeout(playNextMessage, delay);
+      if (state !== currentState) return;
+      const delay = played || dealt ? 200 : holdMs;
+      messagePlaybackTimer = setTimeout(() => {
+        if (msg.media) setMediaWindowMedia(displayedMedia);
+        playNextMessage();
+      }, delay);
     });
   });
 }
 
 function waitForRoundAdvance(minDelay = 1500) {
   const start = Date.now();
-  const maxDelay = minDelay + 6000;
+  const maxDelay = minDelay + 6000 + messagePlaybackQueue.reduce((sum, msg) => sum + getMessageHoldMs(msg), 0);
   return new Promise((resolve) => {
     const tick = () => {
       const elapsed = Date.now() - start;
@@ -870,10 +1041,9 @@ function maxAllowedBet(state) {
   const setMax = Number.isFinite(state.maxBet) ? state.maxBet : null;
   const betCap = Number.isFinite(state.betCap) ? state.betCap : null;
   const totalBet = Number.isFinite(player.totalBet) ? player.totalBet : 0;
-  const lastBet = Number.isFinite(player.lastBet) ? player.lastBet : 0;
   const callOwed = Number.isFinite(player.owed) ? player.owed : 0;
   const capRemaining =
-    betCap === null ? null : betCap - totalBet - callOwed + lastBet;
+    betCap === null ? null : betCap - totalBet - callOwed;
   let allowed = null;
   if (setMax !== null && capRemaining !== null) {
     allowed = Math.min(setMax, capRemaining);
@@ -882,32 +1052,98 @@ function maxAllowedBet(state) {
   } else if (capRemaining !== null) {
     allowed = capRemaining;
   }
+  if (Number.isFinite(state.availableRaise)) {
+    allowed = Math.min(allowed ?? Infinity, state.availableRaise);
+  }
   if (allowed === null) return null;
   return Math.max(0, Math.floor(allowed));
 }
 
-function renderMessages(messages) {
-  if (!messagesEl) return;
-  messagesEl.innerHTML = "";
-  messages
-    .filter((msg) => msg.name) // only AI dialog
-    .forEach((msg) => {
-      const li = document.createElement("li");
-      if (msg.assoc_action === "error") li.classList.add("error");
-      const prefix = msg.name ? `${msg.name}: ` : "";
-      li.textContent = `${prefix}${msg.text}`;
-      messagesEl.appendChild(li);
-    });
-  messagesEl.scrollTop = messagesEl.scrollHeight;
+function showSeatMedia(index) {
+  const profile = selectedOpponent?.seats?.[index] || selectedOpponent;
+  const media = profile?.media || [];
+  const step = mediaSteps[index] || 0;
+  displayedMedia = media[Math.min(step, media.length - 1)] || profile?.portrait;
+  setMediaWindowMedia(displayedMedia);
+  seatViews.forEach((view, i) => {
+    view.wallet.classList.toggle("on-screen", i === index);
+    if (selectedOpponent?.seats) view.wallet.setAttribute("aria-pressed", String(i === focusSeat));
+  });
+}
+
+function showOpponentMedia(state) {
+  mediaSteps = state.characters.map((seat) => state.stripIndices?.[seat.name] || 0);
+  showSeatMedia(focusSeat);
+}
+
+function showResult(state) {
+  return state?.gameStage === "end_round" && (state.revealHands || state.characters.length > 2);
+}
+
+function renderSeats(state, showdown = null) {
+  const betting = !["game_over", "end_round"].includes(state.gameStage);
+  const previousTarget = drinkTarget.value;
+  drinkTarget.replaceChildren();
+  state.characters.forEach((seat, i) => {
+    const view = seatViews[i];
+    const out = seat.eliminated && !(showdown && seat.handName);
+    const active = !out && !seat.folded;
+    const turn = active && betting && state.currentlyOn === i;
+    const balance = showdown ? showdown.balances[i] : anteVisualActive ? anteVisualMoney[i] : seat.money;
+    // Once the last item is pledged, show how much of its value can still be played.
+    const lastItem = seat.onTry >= seat.maxTries && Number.isFinite(seat.bettingFunds);
+    const remaining = Math.max(0, seat.bettingFunds + balance - seat.money);
+    view.money.textContent = lastItem ? remaining + " left" : balance;
+    view.money.title = lastItem ? "Wallet " + balance + " " + state.currency : "";
+    view.money.classList.toggle("negative", lastItem ? remaining === 0 : balance < 0);
+    const label = out ? "Out" : seat.folded ? "Folded" : turn ? "Turn" : "";
+    const labels = [i === 0 ? "You" : "", (showdown?.dealer ?? state.dealer) === i ? "Dealer" : "", label];
+    view.status.textContent = labels.filter(Boolean).join(" · ");
+    view.wallet.classList.toggle("to-act", turn);
+    view.wallet.classList.toggle("inactive", !active);
+    if (i > 0) {
+      const option = new Option(seat.name, String(i));
+      option.disabled = !active || seat.drankThisRound || seat.drinksTotal >= 3;
+      drinkTarget.add(option);
+    }
+  });
+  const available = Array.from(drinkTarget.options).filter((o) => !o.disabled);
+  drinkTarget.value = available.find((o) => o.value === previousTarget)?.value || available[0]?.value || "";
+}
+
+function renderResult(state) {
+  const win = state.messageQueue?.find((m) => m.tags?.includes("win") && m.assoc_action === "end_round");
+  const winners = state.handWinners?.length ? state.handWinners : win ? [win.name] : [];
+  document.getElementById("result-title").textContent = state.revealHands ? "Showdown" : "Hand complete";
+  state.characters.forEach((seat, idx) => {
+    const view = seatViews[idx];
+    const show = state.revealHands && !seat.folded && seat.cards.length === 5;
+    view.result.classList.toggle("winner", winners.includes(seat.name));
+    view.value.textContent = show ? seat.handName : seat.eliminated ? "Out" : seat.folded ? "Folded" : "";
+    renderCards(view.resultCards, show ? seat.cards : [], true, { padToFive: false });
+  });
+  showdownWinnerLine.textContent = winners.length > 1
+    ? winners.join(" & ") + " split the pot"
+    : win?.text || (winners.length ? winners[0] + " wins the pot" : "Round complete");
+  const winningHand = state.characters.find((seat) => winners.includes(seat.name))?.handName;
+  showdownReasonLine.textContent = state.revealHands && winningHand ? "Winning hand · " + winningHand : "";
 }
 
 function renderState(state) {
   currentState = state;
+  if (seatViews.length !== state.characters.length) setupSeats(state);
   const queueLength = Array.isArray(state.messageQueue) ? state.messageQueue.length : 0;
   const safeCursor = messageCursor > queueLength ? 0 : messageCursor;
   const pendingMessages = Array.isArray(state.messageQueue)
     ? state.messageQueue.slice(safeCursor)
     : [];
+  // A single server reply can include the final calls, showdown and payout.
+  // Keep the existing card backs and balances until playback reaches the showdown cue.
+  if (state.revealHands && pendingMessages.length) {
+    setStatus("Betting");
+    enqueueMessages(state.messageQueue);
+    return;
+  }
   if (!anteVisualActive && pendingMessages.length) {
     const anteMessages = pendingMessages.filter(
       (msg) => Array.isArray(msg.tags) && msg.tags.includes("ante")
@@ -916,176 +1152,66 @@ function renderState(state) {
       setupAnteVisual(state, anteMessages);
     }
   }
-  document.getElementById("stage").textContent = state.gameStage;
+  const stage = document.getElementById("stage");
+  stage.textContent = ({
+    bet_and_stay: "First bet", raise_and_call: "Raise", change_cards: "Draw",
+    bet_and_call: "Final bet", end_round: "Result", game_over: "Finished"
+  })[state.gameStage] || state.gameStage.replaceAll("_", " ");
   const displayPot =
     anteVisualActive && Number.isFinite(anteVisualPot) ? anteVisualPot : state.pot;
   document.getElementById("pot").textContent = displayPot;
 
   const player = state.characters?.[0] || { name: "Player", money: 0, owed: 0, debt: 0, cards: [] };
-  const opponent = state.characters?.[1] || { name: "Opponent", money: 0, debt: 0, cards: [] };
-  const displayMoney = (idx, fallback) =>
-    anteVisualActive &&
-    Array.isArray(anteVisualMoney) &&
-    Number.isFinite(anteVisualMoney[idx])
-      ? anteVisualMoney[idx]
-      : fallback;
-  const playerDebt = player.debt ?? 0;
-  const opponentDebt = opponent.debt ?? 0;
-  const playerName = player.name || "Player";
-  const opponentName = opponent.name || "Opponent";
-  const playerMoneyDisplay = displayMoney(0, player.money ?? 0);
-  const opponentMoneyDisplay = displayMoney(1, opponent.money ?? 0);
-  document.getElementById("player-name").textContent = playerName;
-  document.getElementById("opponent-name").textContent = opponentName;
-  document.getElementById("player-money").textContent = playerMoneyDisplay;
-  document.getElementById("opponent-money").textContent = opponentMoneyDisplay;
+  const opponentNames = state.characters.slice(1).map((seat) => seat.name).join(" & ");
+  const tableName = selectedOpponent?.display || state.table || opponentNames;
+  document.getElementById("table-name").textContent = tableName + " · " + (state.currency || "$");
+  renderSeats(state);
+  document.getElementById("call-amount").textContent = player.owed || 0;
 
-  // Show amount owed for the player whose turn it is
-  const currentOwed = state.characters?.[state.currentlyOn]?.owed ?? 0;
-  const callAmount = Number.isFinite(state.toPot) ? state.toPot : currentOwed;
-  document.getElementById("call-amount").textContent = callAmount;
-
-  const enableDrawSelection = state.gameStage === "change_cards";
+  if (state.gameStage !== "change_cards") {
+    playerDrawnThisPhase = false;
+  }
+  const isPlayerTurn = state.currentlyOn === 0 && !player.folded && !player.eliminated;
+  const enableDrawSelection =
+    state.gameStage === "change_cards" && isPlayerTurn && !playerDrawnThisPhase;
   if (!enableDrawSelection) {
     selectedCardIndices.clear();
   }
   drawSelectionEnabled = enableDrawSelection;
-  if (drawDoneButton) {
-    drawDoneButton.classList.toggle("hidden", !enableDrawSelection);
-    drawDoneButton.disabled = !enableDrawSelection;
-  }
-  if (drawButton) {
-    const canStartDraw = state.gameStage === "change_cards";
-    drawButton.disabled = !canStartDraw;
-  }
-
-  const revealOpponentCards =
-    state.revealHands === true || state.gameStage === "showdown";
-  const hasPendingDeal = (state.messageQueue || []).some(
-    (msg, idx) => Array.isArray(msg.tags) && msg.tags.includes("deal") && idx >= messageCursor
-  );
-  if (hasPendingDeal && !dealInProgress) {
+  drawDoneButton.classList.toggle("hidden", !enableDrawSelection);
+  const hasPendingDeal = pendingMessages.some((msg) => msg.tags?.includes("deal"));
+  if (hasPendingDeal) {
     pendingDealAnimation = true;
+    showdownWinnerLine.textContent = showdownReasonLine.textContent = "";
+    for (const view of seatViews) {
+      view.resultCards.replaceChildren();
+      view.value.textContent = "";
+      view.result.classList.remove("winner");
+    }
   }
-  const dealOverride = dealDisplayState ||
-    (pendingDealAnimation && !dealInProgress
-      ? { playerCards: [], opponentCards: [], revealPlayer: false, revealOpponent: false, padToFive: false }
-      : null);
-  renderHands(player, opponent, revealOpponentCards, dealOverride);
-
-  const playerLabel = document.querySelector(".hand.player .hand-label");
-  const opponentLabel = document.querySelector(".hand.opponent .hand-label");
-  const isPlayerTurn = state.currentlyOn === 0;
-  const isOpponentTurn = state.currentlyOn === 1;
-  const isPlayerDealer = state.dealer === 0;
-  const isOpponentDealer = state.dealer === 1;
-  const labelTemplate = (name, money, turn, isDealer, isDebt) =>
-    `<span class="turn ${turn ? "" : "off"}">${turn ? ">" : "--"}</span> <span class="dealer ${
-      isDealer ? "" : "off"
-    }">${isDealer ? "D" : "-"}</span> <span class="name">${name}</span>: <span class="money${
-      money < 0 || isDebt ? " negative" : ""
-    }">${money}</span>`;
-  if (playerLabel)
-    playerLabel.innerHTML = labelTemplate(
-      playerName,
-      playerMoneyDisplay,
-      isPlayerTurn,
-      isPlayerDealer,
-      playerDebt < 0
-    );
-  if (opponentLabel)
-    opponentLabel.innerHTML = labelTemplate(
-      opponentName,
-      opponentMoneyDisplay,
-      isOpponentTurn,
-      isOpponentDealer,
-      opponentDebt < 0
-    );
-  if (playerWallet) {
-    playerWallet.innerHTML = labelTemplate(
-      playerName,
-      playerMoneyDisplay,
-      isPlayerTurn,
-      isPlayerDealer,
-      playerDebt < 0
-    );
-  }
-  if (opponentWallet) {
-    opponentWallet.innerHTML = labelTemplate(
-      opponentName,
-      opponentMoneyDisplay,
-      isOpponentTurn,
-      isOpponentDealer,
-      opponentDebt < 0
-    );
-  }
+  if (!dealInProgress) renderHands(state, pendingDealAnimation ? state.characters.map(() => []) : null);
 
   const msgs = state.messageQueue || [];
-  renderMessages(msgs);
   enqueueMessages(msgs);
   if (!messagePlaybackActive) {
     messageLine.textContent = lastMessageText(state) || "Waiting for action...";
   }
 
-  const shouldShowShowdown =
-    state.revealHands === true || (state.revealHands === undefined && state.gameStage === "end_round");
-  if (showdownModal) {
-    showdownModal.classList.toggle("hidden", !shouldShowShowdown);
-  }
-  if (shouldShowShowdown) {
-    if (showdownPlayerName) showdownPlayerName.textContent = playerName;
-    if (showdownOpponentName) showdownOpponentName.textContent = opponentName;
-    if (showdownPlayerHand) showdownPlayerHand.textContent = player.handName || "";
-    if (showdownOpponentHand) showdownOpponentHand.textContent = opponent.handName || "";
-    if (showdownPlayerCards) {
-      renderCards(showdownPlayerCards, player.cards, true);
-    }
-    if (showdownOpponentCards) {
-      renderCards(showdownOpponentCards, opponent.cards, true);
-    }
-    const winnerMsg = [...msgs].reverse().find((m) => m.text && m.text.includes("wins the pot"));
-    let winnerName = null;
-    if (winnerMsg && typeof winnerMsg.text === "string") {
-      const match = winnerMsg.text.match(/^(.+?) wins the pot/);
-      if (match) {
-        winnerName = match[1].trim();
-      }
-    }
-    if (showdownWinnerLine) {
-      if (winnerMsg) {
-        showdownWinnerLine.textContent = winnerMsg.text;
-      } else if (winnerName) {
-        showdownWinnerLine.textContent = `Winner: ${winnerName}`;
-      } else {
-        showdownWinnerLine.textContent = "Round complete.";
-      }
-    }
-    if (showdownReasonLine) {
-      let reason = "";
-      if (winnerName) {
-        const winnerHand =
-          winnerName === playerName ? player.handName : winnerName === opponentName ? opponent.handName : "";
-        const loserHand =
-          winnerName === playerName ? opponent.handName : winnerName === opponentName ? player.handName : "";
-        if (winnerHand && loserHand) {
-          reason = `${winnerHand} beats ${loserHand}.`;
-        } else if (winnerHand) {
-          reason = `Winning hand: ${winnerHand}.`;
-        }
-      }
-      showdownReasonLine.textContent = reason;
-    }
-  }
+  setControlsDisabled(messagePlaybackActive);
+  const shouldShowShowdown = showResult(state);
+  showdownModal.classList.toggle("hidden", !shouldShowShowdown || messagePlaybackActive);
+  if (shouldShowShowdown) renderResult(state);
 
   const isGameOver = state.gameStage === "game_over";
   if (gameOverModal) {
-    gameOverModal.classList.toggle("hidden", !isGameOver);
+    gameOverModal.classList.toggle("hidden", !isGameOver || messagePlaybackActive);
   }
   if (isGameOver) {
-    const winner = state.winnerName || "Unknown";
-    if (gameOverWinner) {
-      gameOverWinner.textContent = winner;
-    }
+    document.getElementById("game-over-title").textContent = player.eliminated
+      ? "Game Over · You lost" : "Game Over · You won";
+    gameOverWinner.textContent = player.eliminated
+      ? "You have no money or clothing left to bet." + (state.winnerName ? " " + state.winnerName + " wins." : "")
+      : player.name + " wins the table.";
     setControlsDisabled(true);
   }
 
@@ -1093,7 +1219,7 @@ function renderState(state) {
     closeHandModal();
   }
 
-  if (state.gameStage === "change_cards") {
+  if (enableDrawSelection && !messagePlaybackActive) {
     openHandModal("draw");
   } else if (handModalMode === "draw") {
     closeHandModal();
@@ -1108,14 +1234,13 @@ function renderState(state) {
     });
   }
 
-  const lastSystem = [...msgs].reverse().find((m) => !m.name);
-  document.getElementById("system-message").textContent = lastSystem?.text || "-";
+  const status = player.folded ? "Folded" : isPlayerTurn
+    ? "Your turn" : "Playing as " + player.name;
+  setStatus(state.gameStage === "end_round" ? "Hand complete" : state.gameStage === "game_over" ? "Game over" : status);
 
-  if (gameId) {
-    setStatus(`Playing vs ${opponentName}`);
-  }
-
-  if (state.gameStage === "end_round") {
+  if (state.table) {
+    bannerEl.classList.add("hidden");
+  } else if (state.gameStage === "end_round") {
     const winnerMsg = msgs.find((m) => m.text && m.text.includes("wins the pot"));
     showBanner(winnerMsg ? winnerMsg.text : "Round Complete");
   } else if (state.gameStage === "game_over") {
@@ -1124,12 +1249,12 @@ function renderState(state) {
     bannerEl.classList.add("hidden");
   }
 
-  if (state.gameStage === "end_round" && state.revealHands !== true) {
+  if (state.gameStage === "end_round" && !shouldShowShowdown) {
     setControlsDisabled(true);
     if (lastStage !== "end_round" && !autoAdvancePending) {
       autoAdvancePending = true;
       waitForRoundAdvance().then(async () => {
-        await changeMode("start_round");
+        if (state === currentState) await changeMode("start_round");
         autoAdvancePending = false;
       });
     }
@@ -1143,37 +1268,8 @@ function renderState(state) {
 
   lastStage = state.gameStage;
 
-  const portrait = selectedOpponent?.portrait || (selectedOpponent && portraitsByName[selectedOpponent.name]);
-  const oppMedia = opponent.media && opponent.media.length ? opponent.media : selectedOpponent?.media;
-  const stripImages = state.stripImages || {};
-  const stripIndices = state.stripIndices || {};
-  const stripImage =
-    stripImages[opponentName] || (selectedOpponent && stripImages[selectedOpponent.name]);
-  const stripIndex =
-    stripIndices[opponentName] || (selectedOpponent && stripIndices[selectedOpponent.name]);
-  const indexedMedia =
-    oppMedia && typeof stripIndex === "number"
-      ? oppMedia[Math.min(stripIndex, oppMedia.length - 1)]
-      : null;
-  const mediaSrc = indexedMedia || stripImage || (oppMedia && oppMedia[0]) || portrait;
-  if (mediaSrc) {
-    setMediaWindowMedia(mediaSrc);
-  } else {
-    setMediaWindowMedia(null);
-  }
+  if (!messagePlaybackActive) showOpponentMedia(state);
 
-  // reuse turn info for input/bet pulse
-  if (isPlayerTurn) {
-    betInput.classList.add("pulse-border");
-    if (betInput.value) {
-      betButton.classList.add("pulse-border");
-    } else {
-      betButton.classList.remove("pulse-border");
-    }
-  } else {
-    betInput.classList.remove("pulse-border");
-    betButton.classList.remove("pulse-border");
-  }
 }
 
 function toggleCardSelection(index, cards) {
@@ -1183,8 +1279,8 @@ function toggleCardSelection(index, cards) {
   } else {
     selectedCardIndices.add(index);
   }
-  if (playerHandEl) {
-    renderCards(playerHandEl, cards, true, {
+  if (seatViews[0]) {
+    renderCards(seatViews[0].cards, cards, true, {
       selectable: drawSelectionEnabled,
       selectedIndices: selectedCardIndices,
       onToggle: (idx) => toggleCardSelection(idx, cards),
@@ -1241,81 +1337,82 @@ function closeHandModal() {
 
 async function createAndStartGame() {
   if (!selectedOpponent) return;
-  setStatus(`Loading game vs ${selectedOpponent.name}...`);
-  const rawName = playerNameInput ? playerNameInput.value.trim() : "";
-  const playerName = rawName || "Player";
-  const payload = {
+  const playerName = playerNameInput.value.trim() || "Player";
+  const payload = selectedOpponent.seats ? { table: selectedOpponent.name } : {
     players: [
       { name: playerName },
-      {
-        name: selectedOpponent.display || selectedOpponent.name,
-        module: selectedOpponent.name,
-      },
+      { name: selectedOpponent.display, module: selectedOpponent.name },
     ],
     settings: {},
   };
+  startButton.disabled = true;
   try {
     const data = await api("/games", { method: "POST", body: JSON.stringify(payload) });
     gameId = data.id;
     document.getElementById("game-id").textContent = gameId;
     await changeMode("start_round");
     showSection("game");
-    setStatus(`Playing vs ${selectedOpponent.name}`);
   } catch (err) {
-    renderMessages([{ text: err.message, assoc_action: "error" }]);
-    setStatus("Failed to start game");
+    castLabel.classList.remove("hidden");
+    castLabel.textContent = err.message;
+    startButton.disabled = false;
   }
 }
 
 async function changeMode(mode) {
   if (!gameId) return;
-  const data = await api(`/games/${gameId}/mode`, {
+  const data = await api("/games/" + gameId + "/mode", {
     method: "POST",
     body: JSON.stringify({ mode }),
   });
+  if (gameId !== data.id) return;
+  enqueueMessages([]);
   renderState(data.state);
 }
 
 async function sendAction(action) {
-  if (!gameId) return;
+  if (!gameId || actionPending || messagePlaybackActive) return;
   const payload = { action };
+  if (action === "drink") payload.target = Number(drinkTarget.value);
+  if (action === "change_cards") payload.indices = [...selectedCardIndices];
   if (action === "bet" || action === "raise") {
     payload.amount = Number(betInput.value || 0);
     const allowed = maxAllowedBet(currentState);
-    if (allowed !== null && payload.amount > allowed) {
-      showBetAlert(`Only ${allowed} is max allowed bet at this game round!`);
+    if (!Number.isInteger(payload.amount) || payload.amount < 1 || (allowed !== null && payload.amount > allowed)) {
+      showBetAlert("Enter an amount from 1 to " + allowed + ".");
       return;
     }
   }
-  const data = await api(`/games/${gameId}/action`, {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
-  if (action === "bet") {
-    betButton.classList.remove("pulse-border");
+  actionPending = true;
+  setControlsDisabled(true);
+  try {
+    const data = await api("/games/" + gameId + "/action", { method: "POST", body: JSON.stringify(payload) });
+    if (gameId !== data.id) return;
+    if (action === "change_cards") {
+      selectedCardIndices.clear();
+      playerDrawnThisPhase = true;
+      closeHandModal();
+    }
+    setControlsOpen(false);
+    renderState(data.state);
+  } catch (err) {
+    showBetAlert(err.message);
+  } finally {
+    actionPending = false;
+    setControlsDisabled(messagePlaybackActive);
   }
-  renderState(data.state);
-  // Close mobile action drawer after any action
-  setControlsOpen(false);
-}
-
-async function sendChangeCards() {
-  if (!gameId) return;
-  const indices = Array.from(selectedCardIndices.values());
-  const payload = { action: "change_cards", indices };
-  const data = await api(`/games/${gameId}/action`, {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
-  selectedCardIndices.clear();
-  renderState(data.state);
 }
 
 if (ageYesButton) {
-  ageYesButton.addEventListener("click", () => {
+  let launchDuel = new URLSearchParams(location.search).get("duel");
+  ageYesButton.addEventListener("click", async () => {
     showSection("opponentSelect");
-    loadOpponents();
-    setStatus("Pick an opponent");
+    setStatus("Pick a table");
+    await loadOpponents();
+    if (launchDuel && selectOpponentByName(launchDuel) && !selectedOpponent.seats) {
+      launchDuel = null;
+      await createAndStartGame();
+    }
   });
 }
 
@@ -1340,74 +1437,32 @@ document.querySelectorAll("button[data-action]").forEach((btn) => {
   btn.addEventListener("click", () => sendAction(btn.dataset.action));
 });
 
-document.querySelectorAll("button[data-mode]").forEach((btn) => {
-  btn.addEventListener("click", async () => {
-    const mode = btn.dataset.mode;
-    if (mode === "end_round") {
-      if (currentState?.gameStage === "end_round") {
-        await waitForRoundAdvance();
-        await changeMode("start_round");
-      } else {
-        await changeMode(mode);
-      }
-      setControlsOpen(false);
-      return;
-    }
-    if (mode === "change_cards") {
-      if (currentState?.gameStage === "change_cards") {
-        openHandModal("draw");
-      }
-      setControlsOpen(false);
-      return;
-    }
-    await changeMode(mode);
-    setControlsOpen(false);
-  });
+drawButton.addEventListener("click", () => {
+  if (drawSelectionEnabled) openHandModal("draw");
+  setControlsOpen(false);
 });
 
-if (drawDoneButton) {
-  drawDoneButton.addEventListener("click", () => {
-    sendChangeCards();
-    setControlsOpen(false);
-  });
-}
+drawDoneButton.addEventListener("click", () => sendAction("change_cards"));
+drinkTarget.addEventListener("change", () => {
+  focusSeat = Number(drinkTarget.value);
+  showOpponentMedia(currentState);
+});
 
-if (showdownProceed) {
-  showdownProceed.addEventListener("click", async () => {
-    if (showdownModal) {
-      showdownModal.classList.add("hidden");
-    }
-    await waitForRoundAdvance();
+showdownProceed.addEventListener("click", async () => {
+  showdownProceed.disabled = true;
+  try {
     await changeMode("start_round");
     setControlsOpen(false);
-  });
-}
+  } catch (err) {
+    showBetAlert(err.message);
+  } finally {
+    showdownProceed.disabled = false;
+  }
+});
 
-if (switchOpponentButton) {
-  switchOpponentButton.addEventListener("click", () => {
-    resetToOpponentSelect();
-  });
-}
-
-if (playerHandEl) {
-  playerHandEl.addEventListener("click", () => {
-    if (!currentState) return;
-    if (currentState.gameStage === "game_over") return;
-    const mode = currentState.gameStage === "change_cards" ? "draw" : "view";
-    openHandModal(mode);
-  });
-}
-
-if (handModalProceed) {
-  handModalProceed.addEventListener("click", () => closeHandModal());
-}
-
-if (handModalDone) {
-  handModalDone.addEventListener("click", async () => {
-    await sendChangeCards();
-    closeHandModal();
-  });
-}
+switchOpponentButton.addEventListener("click", resetToOpponentSelect);
+handModalProceed.addEventListener("click", closeHandModal);
+handModalDone.addEventListener("click", () => sendAction("change_cards"));
 
 if (rulesButton) {
   rulesButton.addEventListener("click", () => openRulesModal());
@@ -1501,31 +1556,29 @@ window.addEventListener("resize", () => {
   }
 });
 
-function resetToOpponentSelect() {
+function leaveTable() {
   gameId = null;
   selectedOpponent = null;
+  currentState = null;
+  seatViews = [];
+  lastStage = null;
+  playerDrawnThisPhase = false;
   selectedCardIndices.clear();
-  messageCursor = 0;
-  messagePlaybackQueue = [];
-  messagePlaybackActive = false;
-  if (messagePlaybackTimer) {
-    clearTimeout(messagePlaybackTimer);
-  }
+  dealInProgress = pendingDealAnimation = false;
+  enqueueMessages([]);
+  closeHandModal();
+  setMediaWindowMedia(null);
+}
+
+function resetToOpponentSelect() {
+  leaveTable();
   showSection("opponentSelect");
   loadOpponents();
-  setStatus("Pick an opponent");
+  setStatus("Pick a table");
 }
 
 function quitToAgeGate() {
-  gameId = null;
-  selectedOpponent = null;
-  selectedCardIndices.clear();
-  messageCursor = 0;
-  messagePlaybackQueue = [];
-  messagePlaybackActive = false;
-  if (messagePlaybackTimer) {
-    clearTimeout(messagePlaybackTimer);
-  }
+  leaveTable();
   showSection("ageGate");
   setStatus("Session ended");
 }
@@ -1553,10 +1606,17 @@ async function loadGameSnapshot() {
     }
     gameId = data.id;
     document.getElementById("game-id").textContent = gameId;
-    const opponentName = data.state.characters?.[1]?.name;
-    if (opponentName) {
-      selectOpponentByName(opponentName);
+    const savedTable = data.state.table || data.state.characters[1].name;
+    if (!selectOpponentByName(savedTable)) {
+      await loadOpponents();
+      if (gameId !== data.id) return;
+      selectOpponentByName(savedTable);
     }
+    enqueueMessages([]);
+    messageCursor = data.state.messageQueue?.length || 0;
+    selectedCardIndices.clear();
+    playerDrawnThisPhase = dealInProgress = pendingDealAnimation = false;
+    lastStage = null;
     renderState(data.state);
     showSection("game");
     setStatus("Loaded saved game");

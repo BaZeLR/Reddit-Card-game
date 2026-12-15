@@ -26,8 +26,8 @@
   "menu": {
     "items": [
       {
-        "label": "Create a new post",
-        "description": "html-poker",
+        "label": "Create a Poker Lounge post (18+)",
+        "description": "Open a new adults-only poker table",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-create"

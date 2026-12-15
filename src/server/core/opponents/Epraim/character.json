@@ -1,0 +1,144 @@
+{
+  "id": "Epraim",
+  "name": "Epraim",
+  "brashness": 0,
+  "currency": "Money",
+  "portrait": "portrait.png",
+  "openingMedia": "1.png",
+  "intro": "",
+  "wardrobe": [
+    {
+      "item": "cloak",
+      "value": 100,
+      "line": "Cloak off.",
+      "media": "2.png"
+    },
+    {
+      "item": "red sweater",
+      "value": 100,
+      "line": "Ain't a lot of folks seen the ink.",
+      "media": "3.png"
+    },
+    {
+      "item": "pants",
+      "value": 100,
+      "line": "Quit starin'.",
+      "media": "4.png"
+    },
+    {
+      "item": "tank top",
+      "value": 100,
+      "line": "Lousy-ass card game.",
+      "media": "5.png"
+    },
+    {
+      "item": "briefs",
+      "value": 100,
+      "line": "All right, all right.",
+      "media": "6.png"
+    },
+    {
+      "item": "helmet",
+      "value": 100,
+      "line": "SURPRISE! Did I fool you?",
+      "media": "7.png"
+    }
+  ],
+  "ending": [],
+  "dialogue": {
+    "shuffle": [
+      "Gimme them cards. I'm shuffling."
+    ],
+    "pot": [
+      "Pot's goin up.",
+      "It's in the pot, now.",
+      "Save that for later."
+    ],
+    "deal": [
+      "Shuffle."
+    ],
+    "bet": [
+      "Bet you {0}.",
+      "Bet {0}.",
+      "Ok. {0}."
+    ],
+    "raise": [
+      "Raise {0}.",
+      "Raisin' {0}.",
+      "Raise you {0}."
+    ],
+    "call": [
+      "Call.",
+      "Call it.",
+      "Call the cards."
+    ],
+    "stay": [
+      "Stay.",
+      "Keepin' frugal.",
+      "No bid."
+    ],
+    "fold": [
+      "Fold.",
+      "I fold.",
+      "Foldin."
+    ],
+    "newCards": [
+      "Gimme {0}.",
+      "Pass {0}.",
+      "{0} cards."
+    ],
+    "holdCards": [
+      "Don't give me no cards.",
+      "Good for cards."
+    ],
+    "reveal": [
+      "I got {0}.",
+      "Lookin' at a {0}.",
+      "I drew {0}."
+    ],
+    "win": [
+      "Gotcha.",
+      "One-two punch.",
+      "I win.",
+      "That's how you play.",
+      "Win for me."
+    ],
+    "lose": [
+      "Shit.",
+      "Horse shit.",
+      "Bullshit.",
+      "Dogshit.",
+      "Shit shit.",
+      "Shit on a stick.",
+      "Shitting shit.",
+      "Camelshit.",
+      "Alpacashit.",
+      "Mooseshit.",
+      "Dragonshit.",
+      "Spiritshit.",
+      "Shit and a half.",
+      "Aw, shit."
+    ],
+    "oppFold": [
+      "Too much for you.",
+      "All right.",
+      "Oh.",
+      "Foldin'?"
+    ],
+    "oppStrip": [
+      "Take it off. Fair's fair.",
+      "Outta money yet?",
+      "Nice try."
+    ],
+    "tipsy": [],
+    "triumph": [
+      "You been bested, boy.",
+      "Ain't as much of a pushover as I look.",
+      "Got you."
+    ],
+    "out": [
+      "It wasn't my trick, it was my ILLUSION."
+    ]
+  },
+  "scenarios": []
+}

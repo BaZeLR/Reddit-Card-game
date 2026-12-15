@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Poker Lounge · Strip Poker (18+)</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #fff0c7;
+        font-family: Georgia, serif;
+        background: #241008;
+      }
+      .cover {
+        min-height: 100dvh;
+        overflow: clip;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: clamp(5px, 2.6dvh, 15px);
+        padding: 14px 12px;
+        text-align: center;
+        background:
+          linear-gradient(#15090470, #16060696 50%, #100402dc),
+          radial-gradient(ellipse at center, transparent 20%, #130604aa);
+        box-shadow:
+          inset 0 0 0 5px #140702,
+          inset 0 0 0 6px #ba894c;
+        --rim: min(32vw, 29dvh, 156px);
+      }
+      .cover .token {
+        perspective: none;
+      }
+      .cover .by {
+        font-size: clamp(11px, 3.6dvh, 15px);
+        letter-spacing: 0.23em;
+      }
+      h1 {
+        margin: 0;
+        font:
+          normal min(16vw, 16dvh, 88px) / 1.08 Swash,
+          Georgia,
+          serif;
+        text-shadow:
+          0 2px #784015,
+          0 4px 7px #100501;
+      }
+      p {
+        margin: 0;
+        line-height: 1.2;
+        font-size: clamp(13px, 4.2dvh, 17px);
+      }
+      #play-button {
+        padding: 0.65em 2em;
+        min-height: 44px;
+        color: #fff0c7;
+        background: linear-gradient(#932f4d, #4e0f23);
+        border: 1px solid #ebbb77;
+        border-radius: 6px;
+        box-shadow:
+          0 0 0 2px #360917,
+          0 0 0 3px #a77a42,
+          0 4px 14px #0e0202;
+        font:
+          600 clamp(14px, 4.6dvh, 20px) Cinzel,
+          Georgia,
+          serif;
+        letter-spacing: 0.06em;
+        cursor: pointer;
+        margin-top: 0.28em;
+      }
+      #play-button:hover {
+        filter: brightness(1.22);
+      }
+      #play-button:focus-visible {
+        outline: 2px solid white;
+        outline-offset: 5px;
+      }
+      @media (max-height: 280px) {
+        .cover .token {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="tavern" aria-hidden="true"><div id="room"></div></div>
+    <main class="cover">
+      <div class="token" aria-hidden="true">
+        <div class="rim">
+          <div class="enamel"><img src="/kitten.png" alt="" /></div>
+        </div>
+      </div>
+      <div class="by"><b></b>Poker Lounge<b></b></div>
+      <h1>Strip Poker</h1>
+      <p>Adults only (18+) · Explicit nudity</p>
+      <button id="play-button" type="button">Open game</button>
+      <p id="open-error" role="alert" hidden>Couldn’t open the game. Tap to retry.</p>
+    </main>
+    <script type="module" src="./preview.ts"></script>
+  </body>
+</html>

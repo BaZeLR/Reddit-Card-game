@@ -1,0 +1,96 @@
+{
+  "id": "Janet",
+  "name": "Janet",
+  "currency": "Money",
+  "brashness": 0,
+  "portrait": "portrait.png",
+  "openingMedia": "1.png",
+  "intro": "",
+  "wardrobe": [
+    {
+      "item": "blue overshirt",
+      "value": 100,
+      "line": "Off to a good start, are you?",
+      "media": "2.png"
+    },
+    {
+      "item": "black tank top",
+      "value": 100,
+      "line": "Hmmm, I see your interest is piqued.",
+      "media": "3.png"
+    },
+    {
+      "item": "purple bra",
+      "value": 100,
+      "line": "Don't worry. I'll be online all night!",
+      "media": "4.png"
+    }
+  ],
+  "ending": [
+    {
+      "line": "Looks like you got me... here comes your reward.",
+      "media": ""
+    }
+  ],
+  "dialogue": {
+    "shuffle": [],
+    "pot": [
+      "Well, that's new hands for both of us."
+    ],
+    "deal": [
+      "And we're off."
+    ],
+    "bet": [
+      "Let's see here... I'll bet {0}."
+    ],
+    "raise": [
+      "I'll raise! Let's go with {0}."
+    ],
+    "call": [
+      "I'm calling."
+    ],
+    "stay": [
+      "I'll stay this time."
+    ],
+    "fold": [
+      "I don't see this going anywhere."
+    ],
+    "newCards": [
+      "I would like {0} new cards."
+    ],
+    "holdCards": [
+      "I don't need any new cards right now."
+    ],
+    "reveal": [
+      "...while I got {0}."
+    ],
+    "win": [
+      "Ooh, I got lucky!",
+      "Girl power! Heehee.",
+      "Don't worry, I used to play this game a lot.",
+      "Don't feel down. I'll go easy on you next time.",
+      "Hurray! Hugs!"
+    ],
+    "lose": [
+      "Good game, sweetie.",
+      "Well done, darling.",
+      "Nice move, doll.",
+      "You're a natural!",
+      "Good job. That was fun."
+    ],
+    "oppFold": [
+      "Don't want to risk it, hm?"
+    ],
+    "oppStrip": [
+      "Time to show off, cowboy."
+    ],
+    "tipsy": [],
+    "triumph": [
+      "Let's get dressed and play again, okay?"
+    ],
+    "out": [
+      "Good, now, I'll get dressed and we'll play again."
+    ]
+  },
+  "scenarios": []
+}

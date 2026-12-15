@@ -1,0 +1,23 @@
+POKER LOUNGE
+Windows x64  |  Adults 18+
+
+1. Extract the entire ZIP to a folder on your computer.
+2. Keep the game folder beside Poker Lounge.exe.
+3. Double-click Poker Lounge.exe. The game uses Microsoft Edge WebView2.
+
+The game runs locally. Rust and Node.js do not need to be installed.
+Press Esc or click Skip intro to go straight to the age screen.
+Choose Replay intro there to watch again with sound.
+At the table, click Aa to change the dialogue font.
+
+Choose Settings > Save game before closing the window.
+Use Settings > Load game to resume.
+Close both the game and Character Builder to exit completely.
+
+To add an opponent, choose Add opponent > Open Character Builder.
+Your saves and custom characters are kept in
+%LOCALAPPDATA%\poker.lounge.desktop
+
+Keep the four .dat files with the executable from the same release.
+If a file is missing or damaged, extract the full ZIP again.
+Licenses and notices are in the game folder.

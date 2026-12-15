@@ -1,5 +1,3 @@
-export let speechLength = 0;
-
 export class Message {
   name: string | null;
   text: string;
@@ -26,12 +24,13 @@ export class Message {
 }
 
 export function debug(log: string, reason: string): void {
-  console.log(`Logging '${log}' queueing. Reason for queue: ${reason}`);
+  void log;
+  void reason;
 }
 
 export function aan(word: string): string {
   const vowels = ['a', 'e', 'i', 'o', 'u'];
-  if (word.length > 0 && vowels.includes(word[0].toLowerCase())) {
+  if (word.length > 0 && vowels.includes(word.charAt(0).toLowerCase())) {
     return `an ${word}`;
   }
   return `a ${word}`;
@@ -118,8 +117,8 @@ export class Deck {
       throw new Error('Cannot pull from an empty deck.');
     }
     const randCardNum = Math.floor(Math.random() * this.deck.length);
-    const randCard = this.deck[randCardNum];
-    this.deck.splice(randCardNum, 1);
+    const [randCard] = this.deck.splice(randCardNum, 1);
+    if (!randCard) throw new Error('Missing card in deck.');
     return randCard;
   }
 }

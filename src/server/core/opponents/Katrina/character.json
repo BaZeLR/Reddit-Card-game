@@ -1,0 +1,116 @@
+{
+  "id": "Katrina",
+  "name": "Katrina",
+  "brashness": 0,
+  "currency": "Money",
+  "portrait": "portrait.png",
+  "openingMedia": "1.png",
+  "intro": "",
+  "wardrobe": [
+    {
+      "item": "tights",
+      "value": 100,
+      "line": "Tights off. What's the point of those, anyway? You can see right through them.",
+      "media": "2.png"
+    },
+    {
+      "item": "dress straps",
+      "value": 100,
+      "line": "Grow 'em, then show 'em.",
+      "media": "3.png"
+    },
+    {
+      "item": "dress",
+      "value": 100,
+      "line": "Dresses are overrated.",
+      "media": "4.png"
+    },
+    {
+      "item": "thigh strap",
+      "value": 100,
+      "line": "Knives are overrated too.",
+      "media": "5.png"
+    },
+    {
+      "item": "panties",
+      "value": 100,
+      "line": "I don't get all the ritual involved. Qal normally just screw.",
+      "media": "6.png"
+    }
+  ],
+  "ending": [
+    {
+      "line": "Yeah, well, it looks sexy, but it's chilly in here.",
+      "media": "7.png"
+    },
+    {
+      "line": "I'm finding it hard to concentrate, are you finding it hard to concentrate?",
+      "media": "8.png"
+    },
+    {
+      "line": "That was a fun game. I know a better one...",
+      "media": "9.png"
+    }
+  ],
+  "dialogue": {
+    "shuffle": [],
+    "pot": [
+      "Pot stays."
+    ],
+    "deal": [
+      "Shuffle."
+    ],
+    "bet": [
+      "I bet {0}."
+    ],
+    "raise": [
+      "I'll raise {0}."
+    ],
+    "call": [
+      "Sounds like a bluff."
+    ],
+    "stay": [
+      "I'll just stay, thanks."
+    ],
+    "fold": [
+      "I, um, what's it called. Flap? Fold."
+    ],
+    "newCards": [
+      "Pass me {0} card(s)."
+    ],
+    "holdCards": [
+      "Staying. That's the word."
+    ],
+    "reveal": [
+      "Is {0} good?"
+    ],
+    "win": [
+      "Wait, that means I win!",
+      "I like these Earth games.",
+      "Well hey, I learned it from you.",
+      "Are you going easy on me?",
+      "You just got served, jello-girl style."
+    ],
+    "lose": [
+      "Oh, shit.",
+      "I'd beat you in Strip Research.",
+      "So wait, that means you win, right?",
+      "Are you really good at this or am I really bad at this?",
+      "What, really? Lemme see those cards."
+    ],
+    "oppFold": [
+      "Wait, so that means you gave up?"
+    ],
+    "oppStrip": [
+      "This game is enlightening."
+    ],
+    "tipsy": [],
+    "triumph": [
+      "Okay... let's play again."
+    ],
+    "out": [
+      "Oh, this was worth losing for~"
+    ]
+  },
+  "scenarios": []
+}

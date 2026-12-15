@@ -9,10 +9,7 @@
 
     "outDir": "../../dist/types/client",
 
-    // React
-    "jsx": "react-jsx",
-
-    "tsBuildInfoFile": "../../dist/client/tsconfig.tsbuildinfo",
+    "tsBuildInfoFile": "../../dist/types/client/tsconfig.tsbuildinfo",
 
     "strictPropertyInitialization": false
   },

@@ -2,6 +2,8 @@ import { Deck, Hand, Message } from './basicUtils';
 import { Character } from './StandardCharacter';
 import { logEvent } from './logger';
 
+export const DEFAULT_START_MONEY = 200;
+export const DEFAULT_ANTE = 5;
 const LOAN_AMOUNT = 100;
 const DEFAULT_PLAYER_WARDROBE = [
   'shirtless',
@@ -38,13 +40,24 @@ export interface QueuedMessage {
   name: string;
   text: string;
   assoc_action: string;
+  media?: string;
+  stripIndex?: number;
+  showdown?: { dealer: number; pot: number; balances: number[] };
   tags: string[];
 }
 
 export interface GameState {
+  table: string | null;
+  currency: string;
+  handWinners: string[];
   characters: Array<{
     name: string;
+    folded: boolean;
+    eliminated: boolean;
+    drankThisRound: boolean;
+    drinksTotal: number;
     money: number;
+    bettingFunds: number;
     totalBet: number;
     lastBet: number;
     owed: number;
@@ -53,7 +66,6 @@ export interface GameState {
     onTry: number;
     maxTries: number;
     wardrobeItems: string[];
-    revealedIndices: number[];
     handName?: string;
   }>;
   pot: number;
@@ -63,6 +75,7 @@ export interface GameState {
   gameStage: string;
   betCap: number;
   maxBet: number;
+  availableRaise: number;
   ante: number;
   winnerName: string;
   messageQueue: QueuedMessage[];
@@ -72,51 +85,18 @@ export interface GameState {
   revealHands: boolean;
 }
 
-type Opponent = Character & {
-  callOwed?: number;
-  respondToMsg?: (name: string, tags: string[], lost: string[]) => Message[];
-  handleMsg?: (
-    type: string,
-    format?: Array<string | number>,
-    extraTags?: string[],
-    s_vars?: Record<string, unknown>
-  ) => Message;
-  processResponse?: (
-    pot: number,
-    gameStage: string,
-    currency: string,
-    setMax: number,
-    betCap: number,
-    toPot: number,
-    chars: number,
-    numStayed: number,
-    lastPot: number
-  ) => Message;
-  processCards?: () => number[];
-  checkImage?: (
-    isChar: boolean,
-    tries: number,
-    winner: number,
-    playerName: string,
-    loanAmount: number
-  ) => Array<Message | string> | 'player' | false;
-  handleDebt?: (
-    isChar: boolean,
-    tries: number,
-    playerName: string,
-    loanAmount: number
-  ) => Array<Message | string> | 'player' | false;
-  showdown?: () => Message;
-  checkDebt?: () => void;
-};
-
 export class Player {
-  AI: Opponent;
+  AI: Character;
   maxTries: number;
 
-  constructor(ai: Opponent, maxTries: number) {
+  constructor(ai: Character, maxTries: number) {
+    ai.baseBrashness ??= ai.brashness;
     this.AI = ai;
     this.maxTries = maxTries;
+  }
+
+  get bettingFunds(): number {
+    return this.AI.money + this.AI.getWardrobeMaxDebt(LOAN_AMOUNT, this.maxTries);
   }
 
   reset_for_round(): void {
@@ -133,6 +113,8 @@ export class Player {
 }
 
 export class GameManager {
+  table: string | null = null;
+  handWinners: string[] = [];
   setMoney: number;
   setMax: number;
   currency: string;
@@ -183,11 +165,11 @@ export class GameManager {
     debug?: boolean;
     rules?: number;
   }) {
-    this.setMoney = settings.startMoney ?? 200;
+    this.setMoney = settings.startMoney ?? DEFAULT_START_MONEY;
     this.setMax = settings.maxBet ?? this.setMoney;
     this.currency = currency;
     this.rules = rules || settings.pokerType || 0;
-    this.ante = settings.ante ?? 5;
+    this.ante = settings.ante ?? DEFAULT_ANTE;
     this.characters = characters;
     this.playerVar = playerVar;
     this.isChar = isChar;
@@ -248,7 +230,6 @@ export class GameManager {
         debt: p.AI.owed ?? 0,
         folded: p.AI.folded,
         onTry: p.AI.onTry ?? 0,
-        revealedIndices: p.AI.revealedIndices ?? [],
         maxTries: p.maxTries,
       })),
     };
@@ -260,16 +241,17 @@ export class GameManager {
 
   getMaxPlayerMoney(player: Player): number {
     const baseMoney = Math.max(this.setMoney, 0);
-    const wardrobeCount = Array.isArray(player.AI.wardrobeItems)
-      ? player.AI.wardrobeItems.length
-      : 0;
-    const maxTries = wardrobeCount || player.maxTries || 0;
-    const creditLine = Math.max(maxTries, 0) * LOAN_AMOUNT;
-    return baseMoney + creditLine;
+    return baseMoney + player.AI.getWardrobeMaxDebt(LOAN_AMOUNT, player.maxTries);
   }
 
   getMaxPotLimit(): number {
     return this.characters.reduce((sum, player) => sum + this.getMaxPlayerMoney(player), 0);
+  }
+
+  // A new wager cannot exceed the credit any active seat can match.
+  _available_raise(): number {
+    const balances = this._active_players().map((seat) => seat.bettingFunds - seat.AI.callOwed);
+    return balances.length < 2 ? 0 : Math.max(0, Math.min(...balances));
   }
 
   _trace_accounting(player: Player, reason: string, extra: Record<string, unknown> = {}): void {
@@ -292,24 +274,32 @@ export class GameManager {
       callOwed: ai.callOwed ?? 0,
       ...extra,
     });
-    console.log(
-      `[acct] ${ai.name} ${reason} money=${money} debt=${debt} onTry=${ai.onTry ?? 0} ` +
-        `expDebt=${expectedDebt} expOnTry=${expectedOnTry} pot=${this.pot} ` +
-        `totalBet=${ai.totalBet ?? 0} callOwed=${ai.callOwed ?? 0}`
-    );
   }
 
   queue_message(text: string, assoc_action = '', tags: string[] = [], name = ''): void {
-    this.messageDisplay.push({ name, text, assoc_action, tags });
-    this._log('message', { name, text, assoc_action, tags });
+    const entry: QueuedMessage = { name, text, assoc_action, tags };
+    if (assoc_action === 'showdown') {
+      // The hand will be paid out before this message reaches the screen.
+      entry.showdown = {
+        dealer: this.dealer,
+        pot: this.pot,
+        balances: this.characters.map(({ AI }) => AI.money),
+      };
+    }
+    this.messageDisplay.push(entry);
+    this._log('message', { ...entry });
   }
 
   _queue_ai_message(msg: Message): void {
+    const { media, stripIndex } = msg.stored_vars;
+    if (!msg.text && !media && !stripIndex) return;
     const assoc = msg.assoc_action;
     this.messageDisplay.push({
       name: msg.name ?? '',
       text: msg.text,
       assoc_action: assoc.join(','),
+      ...(typeof media === 'string' && { media }),
+      ...(typeof stripIndex === 'number' && { stripIndex }),
       tags: msg.tags ?? [],
     });
     this._log('ai_message', {
@@ -320,16 +310,16 @@ export class GameManager {
     });
   }
 
-  _queue_responses(speaker: string, tags: string[]): void {
+  _queue_responses(speaker: string, tags: string[], format: (number | string)[] = []): void {
     if (!tags.length) return;
     for (const player of this.characters) {
-      if (player.AI.name === speaker) {
+      if (player.AI.name === speaker || (tags.includes('win') && this.handWinners.includes(player.AI.name))) {
         continue;
       }
       if (typeof player.AI.respondToMsg === 'function') {
         let responses: Message[] = [];
         try {
-          responses = player.AI.respondToMsg(speaker, tags, this.lost) || [];
+          responses = player.AI.respondToMsg(speaker, tags, this.lost, format) || [];
         } catch {
           responses = [];
         }
@@ -345,13 +335,11 @@ export class GameManager {
   }
 
   _record_strip_image(player: Player, stripIndex?: number): void {
-    const stripList = player.AI.imageMessages || [];
-    if (!stripList.length) return;
-    const onTry = Math.max(player.AI.onTry ?? 1, 1);
-    const targetIndex = stripIndex && stripIndex > 0 ? stripIndex : onTry;
-    const idx = Math.min(Math.max(targetIndex, 1), stripList.length - 1);
-    this.stripImages[player.AI.name] = stripList[idx] ?? null;
-    this.stripIndices[player.AI.name] = idx;
+    const ai = player.AI;
+    if (!ai.media.length && !ai.imageMessages.length) return;
+    const index = stripIndex ?? ai.onTry;
+    this.stripImages[ai.name] = ai.imageMessages[index - 1] ?? null;
+    this.stripIndices[ai.name] = index;
   }
 
   _player_strip_status(player: Player, step: number): string {
@@ -421,54 +409,20 @@ export class GameManager {
   }
 
   _apply_game_over(player: Player): void {
-    if (this.gameStage === GameStage.GAME_OVER) {
-      return;
-    }
-    if (!this.lost.includes(player.AI.name)) {
-      this.lost.push(player.AI.name);
-    }
-    player.AI.folded = true;
-    if (!this.out.includes(player.AI.name)) {
-      this.out.push(player.AI.name);
-    }
-    const remaining = this.characters.filter((p) => !this.lost.includes(p.AI.name));
-    if (remaining.length <= 1) {
-      const winnerPlayer = remaining.length === 1 ? remaining[0] : null;
-      if (winnerPlayer && this.pot > 0) {
-        const winner = winnerPlayer.AI;
-        const netGain = Math.max(this.pot - (winner.totalBet ?? 0), 0);
-        this._apply_payout(winnerPlayer, this.pot);
-        this.queue_message(
-          `${winner.name} wins the pot of ${this.pot}${this.currency} (net gain ${netGain}${this.currency})`,
-          'end_round',
-          ['win'],
-          winner.name
-        );
-        this._log('win', { winner: winner.name, pot: this.pot, netGain });
-        this._queue_responses(winner.name, ['win']);
-        if (typeof winner.handleMsg === 'function') {
-          try {
-            this._queue_ai_message(winner.handleMsg('win'));
-          } catch {
-            // ignore response failures
-          }
-        }
+    const ai = player.AI;
+    if (this.lost.includes(ai.name)) return;
+    this.lost.push(ai.name);
+    if (!this.out.includes(ai.name)) this.out.push(ai.name);
+    ai.callOwed = 0;
+    if (ai.onTry >= player.maxTries && ai.onTry > 0) {
+      for (let stage = player.maxTries; stage < ai.imageMessages.length; stage += 1) {
+        const stripIndex = stage + 1;
+        this._queue_ai_message(new Message(ai.name, ai.imageMessages[stage]!, [], { stripIndex }, 'ending', ['ending']));
+        this._record_strip_image(player, stripIndex);
       }
-      this.lastPot = this.pot;
-      this.pot = 0;
-      this.toPot = 0;
-      this._recalculate_call_owed();
-      this.gameStage = GameStage.GAME_OVER;
-      this.queue_message('Game over', 'game_over', ['game_over']);
-      if (remaining.length === 1 && typeof remaining[0].AI.handleMsg === 'function') {
-        try {
-          this._queue_ai_message(remaining[0].AI.handleMsg('triumph'));
-        } catch {
-          // ignore response failures
-        }
-      }
-      this._queue_responses('system', ['game_over']);
+      if (ai.outMessages.length) this._queue_ai_message(ai.handleMsg('out'));
     }
+    this.queue_message(`${ai.name} is out of the game.`, '', ['eliminated']);
   }
 
   next_message(): QueuedMessage | undefined {
@@ -497,7 +451,7 @@ export class GameManager {
     const active = this._active_players();
     const currentBet = active.reduce((max, p) => Math.max(max, p.AI.totalBet), 0);
     for (const p of this.characters) {
-      const callOwed = !p.AI.folded ? Math.max(currentBet - p.AI.totalBet, 0) : 0;
+      const callOwed = !p.AI.folded && !this.lost.includes(p.AI.name) ? Math.max(currentBet - p.AI.totalBet, 0) : 0;
       p.AI.callOwed = callOwed;
     }
     const currentPlayer = this.characters[this.currentlyOn];
@@ -517,8 +471,9 @@ export class GameManager {
     for (const player of this.characters) {
       player.AI.cards = new Hand();
     }
+    const seats = this._active_players();
     for (let i = 0; i < 5; i += 1) {
-      for (const player of this.characters) {
+      for (const player of seats) {
         const card = this.deck.pullCard();
         player.AI.cards.addCard(card);
       }
@@ -538,30 +493,38 @@ export class GameManager {
     });
     const revealHands =
       this.gameStage === GameStage.SHOWDOWN ||
-      (this.gameStage === GameStage.END_ROUND && this.lastRoundShowdown);
+      ([GameStage.END_ROUND, GameStage.GAME_OVER].includes(this.gameStage) && this.lastRoundShowdown);
     const winnerName =
-      this.gameStage === GameStage.GAME_OVER
-        ? this._active_players().map((p) => p.AI.name)[0] ?? ''
+      this.gameStage === GameStage.GAME_OVER && this.characters.length - this.lost.length === 1
+        ? this.characters.find(({ AI }) => !this.lost.includes(AI.name))?.AI.name ?? ''
         : '';
     return {
-      characters: this.characters.map((p) => ({
+      table: this.table,
+      currency: this.currency,
+      handWinners: [...this.handWinners],
+      characters: this.characters.map((p, seat) => ({
         name: p.AI.name,
+        folded: p.AI.folded,
+        eliminated: this.lost.includes(p.AI.name),
+        drankThisRound: p.AI.drankThisRound,
+        drinksTotal: p.AI.drinksTotal,
         money: p.AI.money,
+        bettingFunds: p.bettingFunds,
         totalBet: p.AI.totalBet,
         lastBet: p.AI.lastBet,
         owed: p.AI.callOwed ?? 0,
         debt: p.AI.owed ?? 0,
-        cards: (p.AI.cards ?? new Hand()).cards.map(cardPayload),
+        cards: p.AI.cards.cards.map((card) =>
+          seat === this.playerVar || (revealHands && !p.AI.folded)
+            ? cardPayload(card)
+            : { face: '', name: '', suit: '', value: 0 }
+        ),
         onTry: p.AI.onTry ?? 0,
         maxTries: p.maxTries,
         wardrobeItems: Array.isArray(p.AI.wardrobeItems) ? [...p.AI.wardrobeItems] : [],
-        revealedIndices: Array.isArray(p.AI.revealedIndices) ? p.AI.revealedIndices : [],
-        handName:
-          revealHands && typeof p.AI.describeHand === 'function' && p.AI.cards?.cards?.length === 5
-            ? String(p.AI.describeHand(p.AI.cards.cards) ?? '')
-            : revealHands && typeof p.AI.checkHand === 'function' && p.AI.cards?.cards?.length === 5
-              ? String(p.AI.checkHand(p.AI.cards.cards)[0] ?? '')
-              : '',
+        handName: revealHands && !p.AI.folded && p.AI.cards.cards.length === 5
+          ? p.AI.describeHand(p.AI.cards.cards)
+          : '',
       })),
       pot: this.pot,
       toPot: this.toPot,
@@ -570,6 +533,7 @@ export class GameManager {
       gameStage: this.gameStage,
       betCap: this.betCap,
       maxBet: this.setMax,
+      availableRaise: this._available_raise(),
       ante: this.ante,
       winnerName,
       messageQueue: [...this.messageDisplay],
@@ -580,9 +544,13 @@ export class GameManager {
     };
   }
 
-  start_round(): void {
+  start_round(firstHand = this.gameStage === GameStage.NOT_STARTED): void {
     if (!this.characters.length) return;
+    if (this.gameStage === GameStage.GAME_OVER || this.lost.includes(this.characters[this.playerVar]!.AI.name)) {
+      throw new Error('This match is over.');
+    }
     this.messageDisplay = [];
+    this.handWinners = [];
     this.lastRoundShowdown = false;
     this.pot = 0;
     this.toPot = 0;
@@ -592,64 +560,62 @@ export class GameManager {
     this.allStay = true;
     this.calls = [];
     this.dealer %= this.characters.length;
-    this.currentlyOn = (this.dealer + 1) % this.characters.length;
+    this.currentlyOn = this.dealer;
     this.betCap = Math.max(1, Math.floor(this.baseBetCap / 2));
     this.drawOrder = [];
     for (const p of this.characters) {
       p.reset_for_round();
       const ai = p.AI;
-      if (ai.baseBrashness === undefined || ai.baseBrashness === null) {
-        ai.baseBrashness = ai.brashness ?? 0;
-      }
+      if (this.lost.includes(ai.name)) continue;
+      if (firstHand && ai.intro) this.queue_message(ai.intro, '', ['intro'], ai.name);
       const drankLastRound = ai.drankThisRound === true;
       if (!drankLastRound) {
         ai.consecutiveDrinks = 0;
       }
       ai.drankThisRound = false;
-      ai.revealedIndices = [];
-      ai.brashness = ai.baseBrashness;
+      ai.brashness = ai.baseBrashness ?? ai.brashness;
     }
+    this._advance_player();
     this._deal_new_deck();
     this._deal_cards();
-    for (const player of this.characters) {
+    const antePay = Math.min(Math.max(this.ante, 0), this._available_raise());
+    for (const player of this._active_players()) {
       this._update_debt_status(player);
       this._handle_debt_strip(player);
-      if (this.gameStage === GameStage.GAME_OVER) {
+      if (this._active_players().length <= 1) {
         return;
       }
-      const antePay = Math.max(this.ante, 0);
       player.AI.money -= antePay;
       player.AI.totalBet += antePay;
       this._update_debt_status(player);
       this.pot += antePay;
       this._handle_debt_strip(player);
       this._trace_accounting(player, 'ante', { amount: antePay });
-      if (this.gameStage === GameStage.GAME_OVER) {
+      if (this._active_players().length <= 1) {
         return;
       }
     }
     this._log('post_ante');
     this._recalculate_call_owed();
     this.gameStage = GameStage.BET_AND_STAY;
-    this.queue_message('New round started', 'start_round');
-    const dealerName = this.characters[this.dealer]?.AI.name ?? 'Dealer';
-    this.queue_message(`Dealer: ${dealerName}`, 'dealer');
-    this.queue_message('Shuffling cards', 'shuffle', ['shuffle']);
-    this.queue_message('Dealing cards', 'deal', ['deal']);
-    if (this.dealer === this.playerVar) {
-      const opponent = this.characters.find((_, idx) => idx !== this.playerVar);
-      const dealLines = opponent?.AI.dealMessages ?? [];
-      if (dealLines.length) {
-        const line = dealLines[Math.floor(Math.random() * dealLines.length)];
-        if (line) {
-          this.queue_message(line, '', [], opponent?.AI.name ?? '');
-        }
-      }
+    const dealer = this.characters[this.dealer]!.AI;
+    const speaker = this.isChar
+      ? dealer
+      : this.characters.find(({ AI }, seat) => seat !== this.playerVar && !this.lost.includes(AI.name))?.AI;
+    const lines = speaker?.dealMessages ?? [];
+    if (speaker && lines.length) {
+      const line = lines[Math.floor(Math.random() * lines.length)]!;
+      this.queue_message(line, 'start_round', ['deal_line'], speaker.name);
+    } else {
+      this.queue_message('New round started', 'start_round');
     }
+    this.queue_message(`Dealer: ${dealer.name}`, 'dealer');
+    this.queue_message('Shuffling cards', 'shuffle', ['shuffle']);
+    if (dealer.shuffleMessages.length) this._queue_ai_message(dealer.handleMsg('shuffle'));
+    this.queue_message('Dealing cards', 'deal', ['deal']);
     for (let idx = 0; idx < this.characters.length; idx += 1) {
-      const antePay = Math.max(this.ante, 0);
       const player = this.characters[idx];
-      if (!player) continue;
+      if (!player || this.lost.includes(player.AI.name)) continue;
       const name = player.AI.name || `Player ${idx + 1}`;
       this.queue_message(`${name} posts ante`, 'ante', [
         'ante',
@@ -663,19 +629,25 @@ export class GameManager {
     this._auto_act_if_ai();
   }
 
-  change_mode(mode: GameStage | string, tie = false): void {
+  change_mode(mode: GameStage | string): void {
     const nextMode = mode as GameStage;
-    if (nextMode === GameStage.CHANGE_CARDS) {
-      if (this.gameStage === GameStage.CHANGE_CARDS) {
-        return;
-      }
-      if (!this._can_enter_change_cards()) {
-        return;
-      }
+    if (!Object.values(GameStage).includes(nextMode)) throw new Error('Unknown table command.');
+    if (this.gameStage === GameStage.GAME_OVER) throw new Error('This match is over.');
+    if (nextMode === GameStage.START_ROUND && this.gameStage !== GameStage.NOT_STARTED && this.gameStage !== GameStage.END_ROUND) {
+      throw new Error('The previous hand is not finished.');
     }
+    if (nextMode === GameStage.END_ROUND) throw new Error('The hand must settle through play.');
+    if (nextMode === GameStage.SHOWDOWN &&
+        (this.gameStage !== GameStage.BET_AND_CALL || !this._betting_complete())) {
+      throw new Error('Finish the final bets before showdown.');
+    }
+    if (nextMode === GameStage.CHANGE_CARDS &&
+        (![GameStage.BET_AND_STAY, GameStage.RAISE_AND_CALL].includes(this.gameStage) ||
+          !this._betting_complete())) return;
+    const firstHand = this.gameStage === GameStage.NOT_STARTED;
     this.gameStage = nextMode;
     if (this.gameStage === GameStage.START_ROUND) {
-      this.start_round();
+      this.start_round(firstHand);
     } else if (this.gameStage === GameStage.CHANGE_CARDS) {
       this._log('change_mode', { mode: this.gameStage });
       this._handle_draw_phase();
@@ -685,15 +657,13 @@ export class GameManager {
       this.allStay = true;
       this.calls = [];
       this.betCap = Math.min(this.baseBetCap, Math.max(1, this.betCap * 2));
-      this._recalculate_call_owed();
+      this.currentlyOn = this.dealer;
+      this._advance_player();
       this.queue_message('Second betting round', 'round_two');
       this._log('round_two');
     } else if (this.gameStage === GameStage.SHOWDOWN) {
       this._log('showdown');
       this._handle_showdown();
-    } else if (this.gameStage === GameStage.END_ROUND) {
-      this._log('end_round', { tie });
-      this._handle_showdown(tie);
     } else if (this.gameStage === GameStage.GAME_OVER) {
       this.queue_message('Game over', 'game_over', ['game_over']);
       this._log('game_over');
@@ -701,82 +671,54 @@ export class GameManager {
     }
   }
 
-  poker_action(action: string, amount?: number, indices?: number[]): void {
-    const actionLower = action.toLowerCase();
-    if (actionLower === 'next_player') {
-      this._advance_player();
-      this._recalculate_call_owed();
-      return;
+  poker_action(action: string, amount?: number, indices?: number[], target?: number): void {
+    const player = this.characters[this.playerVar];
+    if (!player || this.currentlyOn !== this.playerVar || this.lost.includes(player.AI.name) || player.AI.folded) {
+      throw new Error('It is not your turn.');
     }
-    const player = this.characters[this.currentlyOn];
-    if (!player) return;
-    if (actionLower === 'bet' || actionLower === 'raise') {
-      const advanced = this._action_bet(player, amount ?? 0);
-      if (!advanced) {
-        this._advance_player();
-        this._auto_act_if_ai();
-      }
-      return;
-    }
-    if (actionLower === 'call') {
-      const advanced = this._action_call(player);
-      if (!advanced) {
-        this._advance_player();
-        this._auto_act_if_ai();
-      }
-      return;
-    }
-    if (actionLower === 'stay') {
-      const advanced = this._action_stay(player);
-      if (!advanced) {
-        this._advance_player();
-        this._auto_act_if_ai();
-      }
-      return;
-    }
-    if (actionLower === 'fold') {
-      const advanced = this._action_fold(player);
-      if (!advanced) {
-        this._advance_player();
-        this._auto_act_if_ai();
-      }
-      return;
-    }
-    if (actionLower === 'change_cards') {
+    const move = action.toLowerCase();
+    if (move === 'change_cards') {
       this._action_change_cards(player, indices ?? []);
       return;
     }
-    if (actionLower === 'drink') {
-      this._action_drink(player);
+    if (![GameStage.BET_AND_STAY, GameStage.RAISE_AND_CALL, GameStage.BET_AND_CALL].includes(this.gameStage)) {
+      throw new Error('Betting is closed.');
+    }
+    if (move === 'drink') {
+      this._action_drink(player, target);
       return;
     }
-    if (actionLower === 'flip_cards') {
-      this._handle_showdown();
-      return;
+    let advanced: boolean;
+    if (move === 'bet' || move === 'raise') advanced = this._action_bet(player, amount ?? 0);
+    else if (move === 'stay' || move === 'call') advanced = this._action_stay(player);
+    else if (move === 'fold') advanced = this._action_fold(player);
+    else throw new Error(`Unsupported action: ${action}`);
+    if (!advanced) {
+      this._advance_player();
+      this._auto_act_if_ai();
     }
-    throw new Error(`Unsupported action: ${action}`);
   }
 
   _action_bet(player: Player, amount: number): boolean {
+    if (!Number.isFinite(amount)) throw new Error('Invalid bet amount.');
     let betAmount = Math.trunc(amount);
     if (betAmount <= 0) {
       throw new Error('Bet amount must be positive');
     }
-    betAmount = Math.min(betAmount, this.setMax);
+    betAmount = Math.min(betAmount, this.setMax, this._available_raise());
     const callOwed = player.AI.callOwed ?? 0;
-    if (this.betCap && player.AI.totalBet + betAmount + callOwed - player.AI.lastBet > this.betCap) {
-      betAmount = Math.max(
-        0,
-        this.betCap - player.AI.totalBet - callOwed + player.AI.lastBet
-      );
-    }
+    betAmount = Math.min(betAmount, this.betCap - player.AI.totalBet - callOwed);
     if (betAmount <= 0) {
       throw new Error('Bet amount must be positive');
     }
     this._update_debt_status(player);
     this._handle_debt_strip(player);
-    if (this.gameStage === GameStage.GAME_OVER) {
+    const stageBeforeBet = this.gameStage;
+    if (stageBeforeBet === GameStage.GAME_OVER) {
       return true;
+    }
+    if (this.isChar && player === this.characters[this.playerVar]) {
+      this._queue_ai_message(player.AI.handleMsg(callOwed ? 'raise' : 'bet', [betAmount, this.currency]));
     }
     if (typeof player.AI.bet === 'function') {
       player.AI.bet(betAmount, callOwed);
@@ -788,7 +730,7 @@ export class GameManager {
     this._update_debt_status(player);
     this.pot += betAmount + callOwed;
     this._handle_debt_strip(player);
-    this.numStayed = this.out.length;
+    this.numStayed = this.out.length + 1;
     this.allStay = false;
     this.calls = [];
     if (this.rules === 1 && this.gameStage === GameStage.BET_AND_STAY) {
@@ -813,12 +755,14 @@ export class GameManager {
     const pay = Math.trunc(player.AI.callOwed ?? 0);
     this._update_debt_status(player);
     this._handle_debt_strip(player);
-    if (this.gameStage === GameStage.GAME_OVER) {
+    const stageBeforeCall = this.gameStage;
+    if (stageBeforeCall === GameStage.GAME_OVER) {
       return true;
     }
     if (pay <= 0) {
       return this._action_stay(player);
     }
+    if (this.isChar && player === this.characters[this.playerVar]) this._queue_ai_message(player.AI.handleMsg('call'));
     player.AI.money -= pay;
     player.AI.totalBet += pay;
     player.AI.lastBet = pay;
@@ -855,6 +799,7 @@ export class GameManager {
     }
     this.numStayed += 1;
     this._recalculate_call_owed();
+    if (this.isChar && player === this.characters[this.playerVar]) this._queue_ai_message(player.AI.handleMsg('stay'));
     this.queue_message(`${player.AI.name} stays`, 'stay', ['stay'], player.AI.name);
     this._log('stay', { actor: player.AI.name });
     this._queue_responses(player.AI.name, ['stay']);
@@ -862,6 +807,7 @@ export class GameManager {
   }
 
   _action_fold(player: Player): boolean {
+    if (this.isChar && player === this.characters[this.playerVar]) this._queue_ai_message(player.AI.handleMsg('fold'));
     player.AI.folded = true;
     if (!this.out.includes(player.AI.name)) {
       this.out.push(player.AI.name);
@@ -873,120 +819,48 @@ export class GameManager {
     this._queue_responses(player.AI.name, ['fold']);
     const remaining = this._active_players();
     if (remaining.length === 1) {
-      this.lastRoundShowdown = false;
-      const winnerPlayer = remaining[0];
-      const winner = winnerPlayer.AI;
-      const netGain = Math.max(this.pot - (winner.totalBet ?? 0), 0);
-      this._apply_payout(winnerPlayer, this.pot);
-      this.queue_message(
-        `${winner.name} wins the pot of ${this.pot}${this.currency} (net gain ${netGain}${this.currency})`,
-        'end_round',
-        ['win'],
-        winner.name
-      );
-      this._log('win', { winner: winner.name, pot: this.pot, netGain });
-      this._queue_responses(winner.name, ['win']);
-      if (typeof winner.handleMsg === 'function') {
-        try {
-          this._queue_ai_message(winner.handleMsg('win'));
-        } catch {
-          // ignore response failures
-        }
-      }
-      this.lastPot = this.pot;
-      this.pot = 0;
-      this.toPot = 0;
-      this._recalculate_call_owed();
-      const winnerIdx = this.characters.indexOf(remaining[0]);
-      this._handle_post_round_images(winnerIdx);
-      if (this.gameStage === GameStage.GAME_OVER) {
-        return true;
-      }
-      this.dealer = (this.dealer + 1) % this.characters.length;
-      this.currentlyOn = (this.dealer + 1) % this.characters.length;
-      this.gameStage = GameStage.END_ROUND;
+      this._finish_hand([this.characters.indexOf(remaining[0]!)], false);
       return true;
     }
     return this._maybe_advance_after_resolution();
   }
 
-  _handle_debt_strip(player: Player): void {
-    const owed = player.AI.owed ?? 0;
-    if (owed >= 0) {
-      return;
-    }
-    const maxTries = player.AI.getWardrobeMaxTries(player.maxTries);
-    const requiredTries = player.AI.getWardrobeRequiredTries(Math.abs(owed), LOAN_AMOUNT, maxTries);
-    const prevOnTry = player.AI.onTry ?? 0;
-    if (requiredTries <= prevOnTry) {
-      if (prevOnTry >= maxTries) {
-        this._apply_game_over(player);
+  _handle_debt_strip(player: Player, settledWinner?: number): void {
+    const ai = player.AI;
+    if (ai.owed >= 0) return;
+    const isChar = this.isChar || player !== this.characters[this.playerVar];
+    const playerName = this.characters[this.playerVar]?.AI.name ?? '';
+    const before = ai.onTry;
+    const messages = settledWinner === undefined
+      ? ai.handleDebt(isChar, player.maxTries, playerName, LOAN_AMOUNT)
+      : ai.checkImage(isChar, player.maxTries, settledWinner, playerName, LOAN_AMOUNT);
+    if (messages === 'player') {
+      const prices = ai.getWardrobePrices(LOAN_AMOUNT, player.maxTries);
+      for (let step = before + 1; step <= ai.onTry; step += 1) {
+        const status = this._player_strip_status(player, step);
+        const extra = step === 1 ? ` ${ai.name} has a boner.` : '';
+        this.queue_message(`${ai.name} must strip. ${status}${extra}`, 'strip', ['strip']);
+        this._queue_responses(ai.name, ['strip'], [prices[step - 1] ?? LOAN_AMOUNT, this.currency]);
       }
-      const maxDebt = player.AI.getWardrobeMaxDebt(LOAN_AMOUNT, player.maxTries);
-      if (owed <= -maxDebt) {
-        this._apply_game_over(player);
-      }
-      return;
-    }
-    const idx = this.characters.indexOf(player);
-    const playerName =
-      this.characters.length && this.playerVar < this.characters.length
-        ? this.characters[this.playerVar].AI.name
-        : '';
-    const isChar = idx === this.playerVar ? this.isChar : true;
-    let msgs: Array<Message | string> | 'player' | false = false;
-    const loanAmount = LOAN_AMOUNT;
-    if (typeof player.AI.handleDebt === 'function') {
-      msgs = player.AI.handleDebt(isChar, player.maxTries, playerName, loanAmount);
-    }
-    if (!msgs) {
-      return;
-    }
-    if (msgs === 'player') {
-      this._record_strip_image(player);
-      const currentOnTry = player.AI.onTry ?? 0;
-      if (currentOnTry > prevOnTry) {
-        for (let step = prevOnTry + 1; step <= currentOnTry; step += 1) {
-          const status = this._player_strip_status(player, step);
-          const extra = step === 1 ? ` ${player.AI.name} has a boner.` : '';
-          this.queue_message(`${player.AI.name} must strip. ${status}${extra}`, 'strip', ['strip']);
+    } else if (messages) {
+      for (const msg of messages) {
+        if (typeof msg === 'string') {
+          this.queue_message(msg, '', ['strip'], ai.name);
+          this._queue_responses(ai.name, ['strip']);
+          this._record_strip_image(player);
+          continue;
         }
-      } else {
-        this.queue_message(`${player.AI.name} must strip.`, 'strip', ['strip']);
-      }
-      this._queue_responses(player.AI.name, ['strip']);
-      if ((player.AI.onTry ?? 0) >= maxTries) {
-        this._apply_game_over(player);
-      }
-      const maxDebt = player.AI.getWardrobeMaxDebt(LOAN_AMOUNT, player.maxTries);
-      if ((player.AI.owed ?? 0) <= -maxDebt) {
-        this._apply_game_over(player);
-      }
-      return;
-    }
-    for (const msg of msgs) {
-      if (msg instanceof Message) {
         this._queue_ai_message(msg);
-        this._queue_responses(msg.name ?? player.AI.name, msg.tags ?? ['strip']);
-        if ((msg.tags ?? []).includes('strip')) {
-          const stripIndex =
-            typeof msg.stored_vars?.stripIndex === 'number' ? msg.stored_vars.stripIndex : undefined;
-          this._record_strip_image(player, stripIndex);
+        this._queue_responses(ai.name, msg.tags);
+        if (msg.tags.includes('strip')) {
+          const step = msg.stored_vars.stripIndex;
+          this._record_strip_image(player, typeof step === 'number' ? step : ai.onTry);
         }
-        if ((msg.tags ?? []).includes('game_over')) {
-          this._apply_game_over(player);
-        }
-      } else if (typeof msg === 'string') {
-        this.queue_message(msg, '', ['strip'], player.AI.name);
-        this._queue_responses(player.AI.name, ['strip']);
-        this._record_strip_image(player);
+        if (msg.tags.includes('game_over')) this._apply_game_over(player);
       }
     }
-    if ((player.AI.onTry ?? 0) >= maxTries) {
-      this._apply_game_over(player);
-    }
-    const maxDebt = player.AI.getWardrobeMaxDebt(LOAN_AMOUNT, player.maxTries);
-    if ((player.AI.owed ?? 0) <= -maxDebt) {
+    // The last item still has value. Finish the hand and redeem any winnings first.
+    if (settledWinner !== undefined && player.bettingFunds <= 0) {
       this._apply_game_over(player);
     }
   }
@@ -1019,22 +893,14 @@ export class GameManager {
     this._maybe_queue_debt_message(player);
   }
 
-  _can_enter_change_cards(): boolean {
-    if (this.gameStage !== GameStage.BET_AND_STAY && this.gameStage !== GameStage.RAISE_AND_CALL) {
-      return false;
-    }
-    const activeTotal = this._active_players().length;
-    if (activeTotal <= 1) {
-      return false;
-    }
-    return this.numStayed >= this.out.length + activeTotal;
+  _betting_complete(): boolean {
+    const active = this._active_players();
+    return active.length > 1 && this.numStayed >= this.out.length + active.length &&
+      active.every(({ AI }) => AI.callOwed === 0);
   }
 
   _maybe_advance_after_resolution(): boolean {
-    const activeTotal = this._active_players().length;
-    if (this.numStayed < this.out.length + activeTotal) {
-      return false;
-    }
+    if (!this._betting_complete()) return false;
     if (this.gameStage === GameStage.BET_AND_STAY || this.gameStage === GameStage.RAISE_AND_CALL) {
       this.change_mode(GameStage.CHANGE_CARDS);
       return true;
@@ -1058,7 +924,7 @@ export class GameManager {
       return;
     }
     for (let i = 0; i < total; i += 1) {
-      const idx = (this.currentlyOn + i) % total;
+      const idx = (this.dealer + 1 + i) % total;
       const player = this.characters[idx];
       if (player && !player.AI.folded && !this.lost.includes(player.AI.name)) {
         this.drawOrder.push(idx);
@@ -1082,7 +948,7 @@ export class GameManager {
     }
     while (this.drawOrder.length) {
       const idx = this.drawOrder[0];
-      if (idx === this.playerVar) {
+      if (idx === undefined || idx === this.playerVar) {
         return;
       }
       const player = this.characters[idx];
@@ -1193,36 +1059,33 @@ export class GameManager {
     this._complete_draw_phase();
   }
 
-  _action_drink(player: Player): boolean {
-    const opponent = this.characters.find(
-      (p) => p.AI.name !== player.AI.name && !this.lost.includes(p.AI.name)
-    );
-    if (!opponent) {
-      throw new Error('No opponent available for drink.');
+  _action_drink(player: Player, targetIndex?: number): boolean {
+    const others = this._active_players().filter((p) => p !== player);
+    const opponent = targetIndex === undefined && others.length === 1
+      ? others[0] : this.characters[targetIndex ?? -1];
+    if (!opponent || !others.includes(opponent)) {
+      throw new Error('Select an active opponent for the drink.');
     }
     const target = opponent.AI;
-    player.AI.money -= DRINK_PRICE;
-    if (typeof player.AI.checkDebt === 'function') {
-      player.AI.checkDebt();
-    }
-    this._maybe_queue_debt_message(player);
-    this._handle_debt_strip(player);
     if (target.drankThisRound) {
       throw new Error('Only one drink per round.');
     }
     if (target.drinksTotal >= 3) {
       throw new Error('No more drinks this session.');
     }
+    if (player.bettingFunds - player.AI.callOwed < DRINK_PRICE) {
+      throw new Error('Insufficient funds for a drink.');
+    }
+    player.AI.money -= DRINK_PRICE;
+    if (typeof player.AI.checkDebt === 'function') {
+      player.AI.checkDebt();
+    }
+    this._maybe_queue_debt_message(player);
+    this._handle_debt_strip(player);
     target.drankThisRound = true;
     target.drinksTotal += 1;
     target.consecutiveDrinks += 1;
     target.brashness = (target.baseBrashness ?? target.brashness ?? 0) + 2;
-    if (Array.isArray(target.cards?.cards) && target.cards.cards.length) {
-      const idx = Math.floor(Math.random() * target.cards.cards.length);
-      target.revealedIndices = [idx];
-    } else {
-      target.revealedIndices = [];
-    }
     this.queue_message(
       `${player.AI.name} buys ${target.name} a drink (${this.currency}${DRINK_PRICE}).`,
       'drink',
@@ -1238,281 +1101,76 @@ export class GameManager {
     }
     this._log('drink', { buyer: player.AI.name, target: target.name, total: target.drinksTotal });
     if (target.consecutiveDrinks >= 3) {
-      this.queue_message(
-        `${target.name} passes out after too many drinks.`,
-        'game_over',
-        ['game_over']
-      );
+      this.queue_message(`${target.name} passes out after too many drinks.`, 'drink', ['drink']);
+      // Only consume a pending turn. A target who already checked stays counted.
+      const active = this._active_players();
+      const offset = (active.indexOf(opponent) - active.indexOf(player) + active.length) % active.length;
+      if (offset < this.characters.length - this.numStayed) this.numStayed += 1;
+      target.folded = true;
       this._apply_game_over(opponent);
+      this._recalculate_call_owed();
+      const remaining = this._active_players();
+      if (remaining.length === 1) {
+        this._finish_hand([this.characters.indexOf(remaining[0]!)], false);
+      }
       return true;
     }
     return false;
   }
 
-  _handle_showdown(_tie = false): void {
-    this.lastRoundShowdown = true;
-    for (const player of this._active_players()) {
-      if (typeof player.AI.showdown === 'function') {
-        try {
-          const msg = player.AI.showdown();
-          this._queue_ai_message(msg);
-          this._queue_responses(player.AI.name, msg.tags ?? ['reveal']);
-        } catch {
-          // ignore response failures
-        }
-      }
+  _handle_showdown(): void {
+    // Always signal the reveal, including when no character has a spoken hand description.
+    this.queue_message('Showdown', 'showdown', ['showdown']);
+    for (const { AI } of this._active_players()) {
+      const message = AI.showdown();
+      this._queue_ai_message(message);
+      this._queue_responses(AI.name, message.tags);
     }
-    let winnerIdx: number | null = null;
-    const winners = this._pick_winners();
-    if (!winners.length) {
-      this.queue_message('No winner determined', 'end_round');
-    } else {
-      winnerIdx = winners[0] ?? null;
-      if (winnerIdx === null) {
-        this.queue_message('No winner determined', 'end_round');
-      } else {
-        const winner = this.characters[winnerIdx]?.AI;
-        if (winner) {
-          const netGain = Math.max(this.pot - (winner.totalBet ?? 0), 0);
-          this._apply_payout(this.characters[winnerIdx]!, this.pot);
-          this.queue_message(
-            `${winner.name} wins the pot of ${this.pot}${this.currency} (net gain ${netGain}${this.currency})`,
-            'end_round',
-            ['win'],
-            winner.name
-          );
-          this._log('win', { winner: winner.name, pot: this.pot, netGain });
-          this._queue_responses(winner.name, ['win']);
-          if (typeof winner.handleMsg === 'function') {
-            try {
-              this._queue_ai_message(winner.handleMsg('win'));
-            } catch {
-              // ignore response failures
-            }
-          }
-          for (let idx = 0; idx < this.characters.length; idx += 1) {
-            if (idx === winnerIdx) continue;
-            const player = this.characters[idx];
-            if (!player || player.AI.folded) continue;
-            if (typeof player.AI.handleMsg === 'function') {
-              try {
-                this._queue_ai_message(player.AI.handleMsg('lose'));
-              } catch {
-                // ignore response failures
-              }
-            }
-            this._queue_responses(player.AI.name, ['lose']);
-          }
-        }
-      }
+    this._finish_hand(this._pick_winners(), true);
+  }
+
+  _finish_hand(winners: number[], showdown: boolean): void {
+    if (!winners.length) throw new Error('No active hand to settle.');
+    this.lastRoundShowdown = showdown;
+    this.handWinners = winners.map((seat) => this.characters[seat]!.AI.name);
+    const share = Math.floor(this.pot / winners.length);
+    const remainder = this.pot % winners.length;
+    // Winners are in clockwise order starting to the left of the dealer.
+    for (const [position, seat] of winners.entries()) {
+      const player = this.characters[seat]!;
+      const award = share + (position < remainder ? 1 : 0);
+      const netGain = award - player.AI.totalBet;
+      this._apply_payout(player, award);
+      const result = winners.length > 1 ? 'splits the pot and receives' : 'wins the pot of';
+      this.queue_message(
+        `${player.AI.name} ${result} ${award}${this.currency} (net gain ${netGain}${this.currency})`,
+        'end_round', ['win'], player.AI.name
+      );
+      this._log('win', { winner: player.AI.name, pot: this.pot, award, netGain });
     }
+    this._queue_responses(this.handWinners[0]!, ['win']);
+    for (const seat of winners) this._queue_ai_message(this.characters[seat]!.AI.handleMsg('win'));
+
     this.lastPot = this.pot;
     this.pot = 0;
     this.toPot = 0;
-    this._recalculate_call_owed();
-    this._handle_post_round_images(winnerIdx);
-    if (this.gameStage === GameStage.GAME_OVER) {
+    for (const player of this.characters) {
+      player.AI.callOwed = 0;
+      if (!this.lost.includes(player.AI.name)) this._handle_debt_strip(player, winners[0]!);
+    }
+    const survivors = this.characters.filter(({ AI }) => !this.lost.includes(AI.name));
+    const playerLost = this.lost.includes(this.characters[this.playerVar]!.AI.name);
+    if (playerLost || survivors.length === 1) {
+      this.gameStage = GameStage.GAME_OVER;
+      this.queue_message(playerLost ? 'You lost. Game over.' : 'You won! Game over.', 'game_over', ['game_over']);
+      if (survivors.length === 1) this._queue_ai_message(survivors[0]!.AI.handleMsg('triumph'));
+      this._queue_responses('system', ['game_over']);
       return;
     }
-    this.dealer = (this.dealer + 1) % this.characters.length;
-    this.currentlyOn = (this.dealer + 1) % this.characters.length;
+    do {
+      this.dealer = (this.dealer + 1) % this.characters.length;
+    } while (survivors.length && this.lost.includes(this.characters[this.dealer]!.AI.name));
     this.gameStage = GameStage.END_ROUND;
-  }
-
-  _handle_post_round_images(winnerIdx: number | null): void {
-    const winnerVal = winnerIdx === null ? -1 : winnerIdx;
-    const playerName =
-      this.characters.length && this.playerVar < this.characters.length
-        ? this.characters[this.playerVar].AI.name
-        : '';
-    for (let idx = 0; idx < this.characters.length; idx += 1) {
-      const player = this.characters[idx];
-      if (typeof player.AI.checkImage !== 'function') {
-        continue;
-      }
-      const maxTries = player.AI.getWardrobeMaxTries(player.maxTries);
-      const isChar = idx === this.playerVar ? this.isChar : true;
-      let msgs: Array<Message | string> | 'player' | false | null = null;
-      try {
-        msgs = player.AI.checkImage(isChar, player.maxTries, winnerVal, playerName, LOAN_AMOUNT);
-      } catch {
-        msgs = null;
-      }
-      if (msgs === 'player') {
-        this._record_strip_image(player);
-        this.queue_message('Player must strip', 'strip', ['strip'], player.AI.name);
-        this._log('strip_player', { actor: player.AI.name, onTry: player.AI.onTry ?? 0 });
-        this._queue_responses(player.AI.name, ['strip']);
-        if ((player.AI.onTry ?? 0) >= maxTries) {
-          this._apply_game_over(player);
-        }
-        continue;
-      }
-      if (Array.isArray(msgs)) {
-        for (const msg of msgs) {
-          if (msg instanceof Message) {
-            this._queue_ai_message(msg);
-            this._queue_responses(msg.name ?? player.AI.name, msg.tags ?? ['strip']);
-            if ((msg.tags ?? []).includes('strip')) {
-              const stripIndex =
-                typeof msg.stored_vars?.stripIndex === 'number' ? msg.stored_vars.stripIndex : undefined;
-              this._record_strip_image(player, stripIndex);
-              this._log('strip_ai', { actor: player.AI.name, onTry: player.AI.onTry ?? 0 });
-            }
-            if ((msg.tags ?? []).includes('game_over')) {
-              this._apply_game_over(player);
-            }
-          } else if (typeof msg === 'string') {
-            this.queue_message(msg, '', ['strip'], player.AI.name);
-            this._log('strip_text', { actor: player.AI.name, text: msg });
-            this._queue_responses(player.AI.name, ['strip']);
-            this._record_strip_image(player);
-          }
-        }
-      }
-    if ((player.AI.onTry ?? 0) >= maxTries) {
-      this._apply_game_over(player);
-    }
-    const maxDebt = player.AI.getWardrobeMaxDebt(LOAN_AMOUNT, player.maxTries);
-    if ((player.AI.owed ?? 0) <= -maxDebt) {
-      this._apply_game_over(player);
-    }
-  }
-  }
-
-  _hand_score(cards: Array<{ value: number; suit: string }>): number[] {
-    const values = cards.map((c) => c.value).sort((a, b) => b - a);
-    const suits = cards.map((c) => c.suit);
-    const isFlush = new Set(suits).size === 1;
-    const uniqueValues = Array.from(new Set(values)).sort((a, b) => a - b);
-    let isStraight = false;
-    let straightHigh = 0;
-    if (uniqueValues.length === 5) {
-      const min = uniqueValues[0];
-      const max = uniqueValues[uniqueValues.length - 1];
-      if (max - min === 4) {
-        isStraight = true;
-        straightHigh = max;
-      } else if (
-        uniqueValues.length === 5 &&
-        uniqueValues[0] === 2 &&
-        uniqueValues[1] === 3 &&
-        uniqueValues[2] === 4 &&
-        uniqueValues[3] === 5 &&
-        uniqueValues[4] === 14
-      ) {
-        isStraight = true;
-        straightHigh = 5;
-      }
-    }
-    const counts = new Map<number, number>();
-    for (const value of values) {
-      counts.set(value, (counts.get(value) ?? 0) + 1);
-    }
-    const countValues = Array.from(counts.entries()).sort((a, b) => {
-      if (b[1] !== a[1]) {
-        return b[1] - a[1];
-      }
-      return b[0] - a[0];
-    });
-    const countsList = Array.from(counts.values());
-    let rank = 10;
-    let kickers: number[] = [];
-    if (isStraight && isFlush) {
-      rank = straightHigh === 14 ? 1 : 2;
-      kickers = [straightHigh];
-    } else if (countsList.includes(4)) {
-      const fourVal = countValues.find((entry) => entry[1] === 4)?.[0] ?? 0;
-      const kicker = Math.max(...values.filter((v) => v !== fourVal));
-      rank = 3;
-      kickers = [fourVal, kicker];
-    } else if (countsList.sort((a, b) => a - b).join(',') === '2,3') {
-      const threeVal = countValues.find((entry) => entry[1] === 3)?.[0] ?? 0;
-      const pairVal = countValues.find((entry) => entry[1] === 2)?.[0] ?? 0;
-      rank = 4;
-      kickers = [threeVal, pairVal];
-    } else if (isFlush) {
-      rank = 5;
-      kickers = values;
-    } else if (isStraight) {
-      rank = 6;
-      kickers = [straightHigh];
-    } else if (countsList.includes(3)) {
-      const threeVal = countValues.find((entry) => entry[1] === 3)?.[0] ?? 0;
-      const remaining = values.filter((v) => v !== threeVal);
-      rank = 7;
-      kickers = [threeVal, ...remaining];
-    } else if (countsList.filter((c) => c === 2).length === 2) {
-      const pairVals = countValues.filter((entry) => entry[1] === 2).map((entry) => entry[0]);
-      pairVals.sort((a, b) => b - a);
-      const kicker = Math.max(...values.filter((v) => !pairVals.includes(v)));
-      rank = 8;
-      kickers = [pairVals[0] ?? 0, pairVals[1] ?? 0, kicker];
-    } else if (countsList.includes(2)) {
-      const pairVal = countValues.find((entry) => entry[1] === 2)?.[0] ?? 0;
-      const remaining = values.filter((v) => v !== pairVal);
-      rank = 9;
-      kickers = [pairVal, ...remaining];
-    } else if (countsList.includes(5)) {
-      rank = 11;
-      kickers = [countValues[0]?.[0] ?? 0];
-    } else {
-      rank = 10;
-      kickers = values;
-    }
-    return [rank, ...kickers.map((k) => -k)];
-  }
-
-  _hand_score_from_checkhand(
-    handValue: [unknown, number, unknown, unknown, number[]?],
-    cards?: Array<{ suit: string; value: number }>
-  ): number[] {
-    const rank = Number(handValue?.[1] ?? 11);
-    const kickers = Array.isArray(handValue?.[4]) ? (handValue?.[4] as number[]) : [];
-    const score = [rank, ...kickers.map((k) => -k)];
-    if (!cards || !kickers.length) {
-      return score;
-    }
-    const suitRanks = this._suit_tiebreakers(cards, kickers);
-    if (!suitRanks.length) {
-      return score;
-    }
-    return [...score, ...suitRanks.map((s) => -s)];
-  }
-
-  _suit_rank(suit: string): number {
-    switch (suit) {
-      case 'hearts':
-        return 4;
-      case 'diamonds':
-        return 3;
-      case 'clubs':
-        return 2;
-      case 'spades':
-        return 1;
-      default:
-        return 0;
-    }
-  }
-
-  _suit_tiebreakers(cards: Array<{ suit: string; value: number }>, kickerValues: number[]): number[] {
-    if (!cards.length || !kickerValues.length) {
-      return [];
-    }
-    const ranks: number[] = [];
-    for (const value of kickerValues) {
-      const candidates = cards.filter((card) => card.value === value);
-      if (!candidates.length) {
-        ranks.push(0);
-        continue;
-      }
-      const bestSuit = candidates.reduce(
-        (best, card) => Math.max(best, this._suit_rank(card.suit)),
-        0
-      );
-      ranks.push(bestSuit);
-    }
-    return ranks;
   }
 
   _compare_scores(a: number[], b: number[]): number {
@@ -1528,113 +1186,45 @@ export class GameManager {
   }
 
   _pick_winners(): number[] {
-    let bestVal: number[] | null = null;
+    let best: number[] | null = null;
     const winners: number[] = [];
-    for (let idx = 0; idx < this.characters.length; idx += 1) {
-      const player = this.characters[idx];
-      if (!player || player.AI.folded) {
-        continue;
-      }
-      if (typeof player.AI.checkHand !== 'function') {
-        continue;
-      }
-      if (!player.AI.cards) {
-        continue;
-      }
-      const handValue = player.AI.checkHand(player.AI.cards.cards);
-      const score = this._hand_score_from_checkhand(handValue, player.AI.cards.cards);
-      if (!bestVal || this._compare_scores(score, bestVal) < 0) {
-        bestVal = score;
+    for (let offset = 1; offset <= this.characters.length; offset += 1) {
+      const seat = (this.dealer + offset) % this.characters.length;
+      const { AI } = this.characters[seat]!;
+      if (AI.folded || this.lost.includes(AI.name)) continue;
+      const [, rank, , , kickers] = AI.checkHand(AI.cards.cards);
+      const score = [rank, ...(kickers ?? []).map((value) => -value)];
+      const comparison = best ? this._compare_scores(score, best) : -1;
+      if (comparison < 0) {
+        best = score;
         winners.length = 0;
-        winners.push(idx);
       }
+      if (comparison <= 0) winners.push(seat);
     }
     return winners;
   }
 
-  _odd_chip_winner(winners: number[]): number | null {
-    if (!winners.length) return null;
-    const winnerSet = new Set(winners);
-    const total = this.characters.length;
-    for (let offset = 1; offset <= total; offset += 1) {
-      const idx = (this.dealer + offset) % total;
-      if (winnerSet.has(idx)) {
-        return idx;
-      }
-    }
-    return winners[0] ?? null;
-  }
-
-  _pick_winner(): number | null {
-    let bestIdx: number | null = null;
-    let bestVal: number[] | null = null;
-    for (let idx = 0; idx < this.characters.length; idx += 1) {
-      const player = this.characters[idx];
-      if (!player || player.AI.folded) {
-        continue;
-      }
-      if (typeof player.AI.checkHand !== 'function') {
-        continue;
-      }
-      if (!player.AI.cards) {
-        continue;
-      }
-      const handValue = player.AI.checkHand(player.AI.cards.cards);
-      const score = this._hand_score_from_checkhand(handValue, player.AI.cards.cards);
-      if (!bestVal || this._compare_scores(score, bestVal) < 0) {
-        bestVal = score;
-        bestIdx = idx;
-      }
-    }
-    return bestIdx;
-  }
-
   _auto_act_if_ai(): void {
-    if (this.currentlyOn >= this.characters.length) {
-      return;
-    }
-    if (this.currentlyOn === this.playerVar) {
-      return;
-    }
-    const player = this.characters[this.currentlyOn];
-    if (!player || typeof player.AI.processResponse !== 'function') {
-      return;
-    }
-    this._recalculate_call_owed();
-    const callOwed = player.AI.callOwed ?? 0;
-    const activeCount = this._active_players().length;
-    const msg = player.AI.processResponse(
-      this.pot,
-      this.gameStage,
-      this.currency,
-      this.setMax,
-      this.betCap,
-      callOwed,
-      activeCount,
-      this.numStayed,
-      this.lastPot
-    );
-    this._queue_ai_message(msg);
-    this._log('ai_decision', { actor: player.AI.name, tags: msg.tags ?? [], actions: msg.assoc_action });
-    this._queue_responses(player.AI.name, msg.tags ?? []);
-    const actions = msg.assoc_action;
-    let shouldAdvance = true;
-    for (const act of actions) {
-      if (act === 'bet') {
-        const betAmt = (msg.stored_vars?.betAmt as number | undefined) ?? 0;
-        shouldAdvance = !this._action_bet(player, betAmt);
-      } else if (act === 'stay') {
-        shouldAdvance = !this._action_stay(player);
-      } else if (act === 'call') {
-        shouldAdvance = !this._action_call(player);
-      } else if (act === 'fold') {
-        shouldAdvance = !this._action_fold(player);
-      }
-      if (!shouldAdvance) {
-        break;
-      }
-    }
-    if (shouldAdvance) {
+    while (this.currentlyOn !== this.playerVar &&
+           [GameStage.BET_AND_STAY, GameStage.RAISE_AND_CALL, GameStage.BET_AND_CALL].includes(this.gameStage)) {
+      const player = this.characters[this.currentlyOn]!;
+      const ai = player.AI;
+      const callOwed = ai.callOwed;
+      const matched = ai.totalBet + callOwed;
+      const msg = ai.processResponse(
+        this.pot, this.gameStage, this.currency, this.setMax,
+        Math.min(this.betCap, matched + this._available_raise()),
+        callOwed, this._active_players().length, this.numStayed, this.lastPot
+      );
+      this._queue_ai_message(msg);
+      this._log('ai_decision', { actor: ai.name, tags: msg.tags, actions: msg.assoc_action });
+      const action = msg.assoc_action[0];
+      let advanced: boolean;
+      if (action === 'bet') advanced = this._action_bet(player, Number(msg.stored_vars.betAmt));
+      else if (action === 'stay' || action === 'call') advanced = this._action_stay(player);
+      else if (action === 'fold') advanced = this._action_fold(player);
+      else throw new Error(`Invalid action from ${ai.name}.`);
+      if (advanced) return;
       this._advance_player();
     }
   }

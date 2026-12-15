@@ -1,0 +1,34 @@
+{
+  "id": "",
+  "name": "",
+  "currency": "$",
+  "brashness": 0,
+  "portrait": "",
+  "openingMedia": "",
+  "intro": "",
+  "wardrobe": [
+    { "item": "", "value": 100, "line": "", "media": "" }
+  ],
+  "ending": [],
+  "dialogue": {
+    "shuffle": [],
+    "pot": [],
+    "deal": [],
+    "bet": [],
+    "raise": [],
+    "call": [],
+    "stay": [],
+    "fold": [],
+    "newCards": [],
+    "holdCards": [],
+    "reveal": [],
+    "win": [],
+    "lose": [],
+    "oppFold": [],
+    "oppStrip": [],
+    "tipsy": [],
+    "triumph": [],
+    "out": []
+  },
+  "scenarios": []
+}

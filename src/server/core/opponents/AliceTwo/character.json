@@ -1,0 +1,136 @@
+{
+  "id": "AliceTwo",
+  "name": "Alice Two",
+  "brashness": 0,
+  "currency": "Money",
+  "portrait": "portrait.png",
+  "openingMedia": "1.png",
+  "intro": "",
+  "wardrobe": [
+    {
+      "item": "first stocking",
+      "value": 100,
+      "line": "I guess I'll take my stockings off first...",
+      "media": "2.png"
+    },
+    {
+      "item": "second stocking",
+      "value": 100,
+      "line": "Like what you're seeing?",
+      "media": "3.png"
+    },
+    {
+      "item": "shirt",
+      "value": 100,
+      "line": "Jason gave me that...",
+      "media": "4.png"
+    },
+    {
+      "item": "bra",
+      "value": 100,
+      "line": "Enjoy it as long as it lasts!",
+      "media": "5.png"
+    },
+    {
+      "item": "underwear",
+      "value": 100,
+      "line": "There go my undies...",
+      "media": "7.png"
+    }
+  ],
+  "ending": [
+    {
+      "line": "Where did you get those?",
+      "media": "8.png"
+    },
+    {
+      "line": "I never got why you guys obsess over these...",
+      "media": "9.png"
+    },
+    {
+      "line": "I-I've heard about those...",
+      "media": "10.png"
+    },
+    {
+      "line": "If that's what you want~",
+      "media": "11.png"
+    },
+    {
+      "line": "So full~",
+      "media": "12.png"
+    },
+    {
+      "line": "Don't stare~",
+      "media": "13.png"
+    },
+    {
+      "line": "I love this thing!~",
+      "media": ""
+    },
+    {
+      "line": "This is the best part~",
+      "media": ""
+    }
+  ],
+  "dialogue": {
+    "shuffle": [],
+    "pot": [
+      "Pot's still building."
+    ],
+    "deal": [
+      "Shuffle!"
+    ],
+    "bet": [
+      "I'll bet {0}."
+    ],
+    "raise": [
+      "I raise {0}."
+    ],
+    "call": [
+      "I guess I call."
+    ],
+    "stay": [
+      "I stay."
+    ],
+    "fold": [
+      "Forget it, I fold."
+    ],
+    "newCards": [
+      "I want {0} card(s)."
+    ],
+    "holdCards": [
+      "I'll stay with these cards."
+    ],
+    "reveal": [
+      "I have {0}."
+    ],
+    "win": [
+      "Woohoo!",
+      "I won? I WON!",
+      "Wait, does that mean I win?",
+      "This is going better than expected~",
+      "I won?"
+    ],
+    "lose": [
+      "I knew I wouldn't be good at this...",
+      "I lose?",
+      "Damnit!",
+      "Wait, so I lose?",
+      "You win."
+    ],
+    "oppFold": [
+      "Suit yourself."
+    ],
+    "oppStrip": [
+      "You know the deal..."
+    ],
+    "tipsy": [],
+    "triumph": [
+      "Do you mind turning around a little before you go?"
+    ],
+    "out": [
+      "I love this thing~!"
+    ]
+  },
+  "scenarios": []
+}

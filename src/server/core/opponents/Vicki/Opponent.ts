@@ -1,32 +1,41 @@
 import { Character } from '../../StandardCharacter';
-import type { Message } from '../../basicUtils';
 
 export class Opponent extends Character {
-  name = 'Victoria';
-  brashness = -1;
-  images = 'V.dat';
-  portrait = 'Vportrait.png';
-  wardrobeItems = ['pink panties', 'pink bra', 'tee', 'yoga pants'];
-  betMessages = [
+  override name = 'Victoria';
+  override brashness = -1;
+  override images = 'V.dat';
+  override portrait = 'Vportrait.png';
+  override media = [
+    'V_images/V1.png',
+    'V_images/V2.png',
+    'V_images/V3.png',
+    'V_images/V4.png',
+    'V_images/V5.png',
+    'V_images/V6.png',
+  ];
+  override wardrobeItems = ['pink panties', 'pink bra', 'tee', 'yoga pants'];
+  override betMessages = [
     '${0}.',
     "I'll raise by ${0}.",
     '${0} more, sound good?',
     '${0}, just to add a bit of spice.',
     '${0}.',
   ];
-  callMessages = ['Call.', 'Call, I guess.', 'Calling.', 'Call.', 'Call!'];
-  cardMessages = ['Dealer? Can I get {0}?'];
-  foldMessages = ['Well this hand is quickly going nowhere. Fold.'];
-  gameOverMessages = ["Oh.. well! I'm better at this then I thought! Cool!"];
-  imageMessages = [
+  override callMessages = ['Call.', 'Call, I guess.', 'Calling.', 'Call.', 'Call!'];
+  override cardMessages = ['Dealer? Can I get {0}?'];
+  override foldMessages = ['Well this hand is quickly going nowhere. Fold.'];
+  override gameOverMessages = ["Oh.. well! I'm better at this then I thought! Cool!"];
+  override imageMessages = [
     "Uhm, I guess I'll buy back in with my shirt then.",
     'Pants too? Well, I can still win this thing, right?',
     "I'm starting to regret not wearing more. I could have at least brought socks..",
     "Hah... okay, well. Uhm, I'm still getting a bit more money for this, right? I can still win this.",
     "...Honestly, between being almost burnt to death, frozen to death, having a goddess put a bounty on me and forced to make friends with murderers and crazy people, this isn't the worst thing that's happened to me this week. Not by a long shot.",
+  ];
+  override outMessages = [
     "So... I've got nothing else to sell. Which means I'm out. Unless you've got any /other/ ideas...",
   ];
-  loseMessages = [
+  override loseMessages = [
     'Damn it! I thought I had you, too.',
     "Don't be so smug. I'm totally gonna get you, next hand.",
     'Can I get a do-over?',
@@ -39,8 +48,8 @@ export class Opponent extends Character {
     "Okay, you got me there. Totally wasn't expecting that hand.",
     "Man, I can't catch a break, huh?",
   ];
-  noCardsMessages = ["I'm good, dealer."];
-  oppFoldMessages = [
+  override noCardsMessages = ["I'm good, dealer."];
+  override oppFoldMessages = [
     'Awesome! Keep doing that!',
     "There's no shame in folding! Good choice.",
     'So I get the pot? Cool!',
@@ -49,20 +58,20 @@ export class Opponent extends Character {
     "Hee! That's what I like to hear.",
     "Aw! All for me? You shouldn't have.",
   ];
-  oppLoseMessages = [
+  override oppLoseMessages = [
     "So I get your money, /and/ I get to see you naked. Isn't this game awesome?",
     "C'mon! If I gotta strip, you gotta strip too. Buy back in with something, would you?",
     'Are you gonna buy back in? Give me a little something to look at.',
     "That's right. C'mon, you've got a nice body. Show it off a little, huh?",
     "This is getting a bit... perverted, isn't it? Not that I'm saying we should stop!",
   ];
-  potMessages = [
+  override potMessages = [
     'Cool, the pot keeps growing.',
     'Dealer! Next hand, please.',
     "I'm gonna get the whole pot, just you wait and see.",
     "I like the build up. Don't you?",
   ];
-  raiseMessages = [
+  override raiseMessages = [
     '${0}.',
     "I'll raise ${0}.",
     '${0}. You can match that, right?',
@@ -74,7 +83,7 @@ export class Opponent extends Character {
     "I don't want to go crazy, but ${0}.",
     "I swear I'm not trying to bait you or anything, but I am gonna put ${0} more on the pile.",
   ];
-  revealMessages = [
+  override revealMessages = [
     "Alright, I've got {0}. What about you?",
     "Let's see how this turned out, huh? I've got {0}.",
     "I've got {0}. Your turn.",
@@ -82,8 +91,8 @@ export class Opponent extends Character {
     "Uhm, let's see. I've got {0}, and you?",
     "I'm putting {0} against yours.",
   ];
-  shuffleMessages = ['Dealer, could you shuffle the deck?'];
-  stayMessages = [
+  override shuffleMessages = ['Dealer, could you shuffle the deck?'];
+  override stayMessages = [
     "I'll stay.",
     'Stay.',
     'Check.',
@@ -92,7 +101,7 @@ export class Opponent extends Character {
     'Checking.',
     'Stay.',
   ];
-  winMessages = [
+  override winMessages = [
     'You totally fell for it, huh?',
     "Don't feel bad, I'm sure you'll get it next time! If I go and drop dead first, I mean.",
     "Hah! I'm not so bad at this, huh?",
@@ -103,74 +112,11 @@ export class Opponent extends Character {
     "Ooh... I love that little rush you get from winning.",
     'Sweet! Your money is totally mine.',
   ];
-  tipsyMessages = [
+  override tipsyMessages = [
     "Whew... okay, you are kind of distracting right now.",
     "If you keep buying drinks, I'm not sure I'll stay focused on the cards.",
     "Mmm. You're making this game feel a little warmer than it should.",
     "Careful... I'm getting bold, and not just with my bets.",
     "Alright, I am officially tipsy. Try not to stare too much.",
   ];
-
-  bet(betAmt: number, toPot: number): void {
-    return super.bet(betAmt, toPot);
-  }
-
-  checkDebt(): void {
-    return super.checkDebt();
-  }
-
-  processCards(): number[] {
-    return super.processCards();
-  }
-
-  processResponse(
-    pot: number,
-    gameStage: string,
-    currency: string,
-    setMax: number,
-    betCap: number,
-    toPot: number,
-    chars: number,
-    numStayed: number,
-    lastPot: number
-  ): Message {
-    return super.processResponse(pot, gameStage, currency, setMax, betCap, toPot, chars, numStayed, lastPot);
-  }
-
-  showdown(): Message {
-    return super.showdown();
-  }
-
-  checkImage(
-    isChar: boolean,
-    tries: number,
-    winner: number,
-    playerName: string,
-    setMoney: number
-  ): Array<Message | string> | 'player' | false {
-    return super.checkImage(isChar, tries, winner, playerName, setMoney);
-  }
-
-  cleanCards(): void {
-    return super.cleanCards();
-  }
-
-  checkHand(
-    cards: Array<{ suit: string; value: number; face: string; name: string }>
-  ): [string, number, number, string | number | number[] | undefined, number[]?] {
-    return super.checkHand(cards);
-  }
-
-  respondToMsg(name: string, tags: string[], lost: string[]): Message[] {
-    return super.respondToMsg(name, tags, lost);
-  }
-
-  handleMsg(
-    type: string,
-    format: Array<string | number> = [''],
-    extraTags: string[] = [],
-    s_vars: Record<string, unknown> = {}
-  ): Message {
-    return super.handleMsg(type, format, extraTags, s_vars);
-  }
 }

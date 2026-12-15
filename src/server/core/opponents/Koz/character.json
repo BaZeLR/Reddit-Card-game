@@ -1,0 +1,108 @@
+{
+  "id": "Koz",
+  "name": "Koz",
+  "currency": "Money",
+  "brashness": 0,
+  "portrait": "portrait.png",
+  "openingMedia": "1.png",
+  "intro": "",
+  "wardrobe": [
+    {
+      "item": "leather top",
+      "value": 100,
+      "line": "I'm just lettin' ya think you're winning.",
+      "media": "2.png"
+    },
+    {
+      "item": "bracers",
+      "value": 100,
+      "line": "Now it's getting naughty. BARE ARMS!",
+      "media": "3.png"
+    },
+    {
+      "item": "shin guards",
+      "value": 100,
+      "line": "Now my shins are cold. I hope you're happy.",
+      "media": "4.png"
+    },
+    {
+      "item": "belted skirt",
+      "value": 100,
+      "line": "This is almost like losing. I hate losing.",
+      "media": "5.png"
+    },
+    {
+      "item": "briefs",
+      "value": 100,
+      "line": "Nothing left... This sucks!",
+      "media": "6.png"
+    }
+  ],
+  "ending": [
+    {
+      "line": "I guess there's only one thing left to do.",
+      "media": "7.png"
+    }
+  ],
+  "dialogue": {
+    "shuffle": [],
+    "pot": [
+      "I'm out."
+    ],
+    "deal": [
+      "Bring it on!"
+    ],
+    "bet": [
+      "I'm bettin' {0}!"
+    ],
+    "raise": [
+      "I'm puttin' in {0} more."
+    ],
+    "call": [
+      "Call!"
+    ],
+    "stay": [
+      "I'm staying."
+    ],
+    "fold": [
+      "Meh, I fold."
+    ],
+    "newCards": [
+      "Give me {0}."
+    ],
+    "holdCards": [
+      "Hrm... Nah..."
+    ],
+    "reveal": [
+      "I've got {0}"
+    ],
+    "win": [
+      "Your money is now my money!",
+      "Ooh yeah! Come to momma!",
+      "Hahaha! You suck!",
+      "I won. You lose. Alright!",
+      "WOOOOOO!"
+    ],
+    "lose": [
+      "Aw, no fair.",
+      "You'd better not be cheating.",
+      "Aw, dammit!",
+      "Again!",
+      "Gloat while you can, ya bastard."
+    ],
+    "oppFold": [
+      "What's the matter? Scared?"
+    ],
+    "oppStrip": [
+      "Show me something, loser!"
+    ],
+    "tipsy": [],
+    "triumph": [
+      "Oh gods, it's so tiny. I think we're done here."
+    ],
+    "out": [
+      "Ngh! Easy there..."
+    ]
+  },
+  "scenarios": []
+}

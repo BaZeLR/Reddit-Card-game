@@ -4,14 +4,14 @@ This document describes the current UI implementation as it exists today.
 It maps visual behavior and UI flow to the concrete files in the repo.
 
 Primary files:
-- `src/client/game.html` (screen structure)
+- `src/client/index.html` (screen structure)
 - `src/client/public/static/styles.css` (visual design + animations)
 - `src/client/public/static/app.js` (UI state and event wiring)
 
 ## Screens and layout
 
 ### 1) Age Gate
-File: `src/client/game.html`
+File: `src/client/index.html`
 - Section id: `#age-gate`
 - Purpose: age confirmation before entering the game flow.
 - Actions:
@@ -21,9 +21,10 @@ File: `src/client/game.html`
   - `#age-warning` uses `.notice` styling.
 
 ### 2) Opponent Select
-File: `src/client/game.html`
+File: `src/client/index.html`
 - Section id: `#opponent-select`
-- Opponent list container: `#opponent-grid`
+- The `#opponent-grid` picker shows up to nine choices in three rows of three.
+- **Previous** and **Next** keep the current selection and player name. Direct duel links and saved games open the page containing the selected table.
 - Start button: `#start-game` (disabled until a card is selected).
 - Selection:
   - Card class: `.opponent-card`
@@ -32,7 +33,7 @@ File: `src/client/game.html`
   - On selection, media window is updated with the opponent’s first media item.
 
 ### 3) Game Screen
-File: `src/client/game.html`
+File: `src/client/index.html`
 - Section id: `#game-area`
 - Top bar: `.topbar`
   - Stage: `#stage`
@@ -98,7 +99,7 @@ File: `styles.css`
 ## UI notifiers and messaging
 
 ### Status chip
-File: `game.html` + `app.js`
+File: `index.html` + `app.js`
 - `#status-chip` shows connection state:
   - "Not connected" on load
   - "Connected" if `/opponents` is reachable

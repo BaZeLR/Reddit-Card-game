@@ -1,0 +1,143 @@
+{
+  "id": "Pilon",
+  "name": "Pilon",
+  "currency": "ZenY",
+  "brashness": -2,
+  "portrait": "rich/portrait.png",
+  "openingMedia": "rich/p3-1.png",
+  "intro": "",
+  "wardrobe": [
+    {
+      "item": "shirt",
+      "value": 100,
+      "line": "Well, my shirt is my first choice for removal.",
+      "media": "rich/p3-2.png"
+    },
+    {
+      "item": "shorts",
+      "value": 100,
+      "line": "I'll remove my shorts next.",
+      "media": "rich/p3-3.png"
+    },
+    {
+      "item": "underwear",
+      "value": 100,
+      "line": "...well, in the name of good sportsmanship, I'll remove my underwear!",
+      "media": "rich/p3-4.png"
+    }
+  ],
+  "ending": [
+    {
+      "line": "And that's it, I'm out of cloth!",
+      "media": ""
+    }
+  ],
+  "dialogue": {
+    "shuffle": [
+      "I'm dealer this time.",
+      "Shuffling.",
+      "I'm shuffling, now.",
+      "The dealer's me.",
+      "Alright, pass the deck."
+    ],
+    "pot": [
+      "We'll leave the pot."
+    ],
+    "deal": [
+      "A quick question of etiquette. Whose foot is in my lap?",
+      "I'll deal. Do try to keep a straight face when I say 'nice pair.'",
+      "Would you mind leaning over to cut the deck? A little further. Lovely.",
+      "My apologies. I was admiring the view and nearly dealt myself six.",
+      "If you need somewhere to sit, I have a perfectly good lap."
+    ],
+    "bet": [
+      "I'll bet {0}.",
+      "This hand is worth {0} to me.",
+      "My hand isn't too terrible, so here's {0} to the pot.",
+      "Here's a bet for {0}."
+    ],
+    "raise": [
+      "I feel good about this, I'll put in {0} more.",
+      "I'll see that and raise by {0}.",
+      "Hm... sure, I'll raise by {0}."
+    ],
+    "call": [
+      "Alright, I'll call that.",
+      "I'll call, sure.",
+      "That sounds fine, so I call."
+    ],
+    "stay": [
+      "I'm going to stay.",
+      "I'll stay.",
+      "Hm... stay.",
+      "Staying!"
+    ],
+    "fold": [
+      "Ah, I fold.",
+      "I'll fold this one.",
+      "No good feeling here, I'll fold.",
+      "Iffy... I fold."
+    ],
+    "newCards": [
+      "I would like {0} new cards, please.",
+      "Please slide me {0} new cards.",
+      "If I could get {0} new cards?",
+      "{0} new ones will help me here."
+    ],
+    "holdCards": [
+      "I believe I'll stay with this hand, thank you.",
+      "No complaints, I don't need new cards.",
+      "I'll stick with this hand.",
+      "No new cards here, please!",
+      "I'll stick with these.",
+      "Yep, these cards are fine.",
+      "I'll stay with these cards and hope I'm not making a mistake."
+    ],
+    "reveal": [
+      "I have {0}.",
+      "My hand is {0}."
+    ],
+    "win": [
+      "Oh, I won. It's a game of chance, so I can't be too proud.",
+      "How lucky of me.",
+      "You'll get lucky sometime, I'm sure of it.",
+      "It looks like that's my win.",
+      "I guess I won.",
+      "For the sake of my bank account, I hope this isn't a fluke.",
+      "I win.",
+      "I won, this time.",
+      "I won.",
+      "It looks like that's my victory for now."
+    ],
+    "lose": [
+      "Ah, oh well, I lost.",
+      "My loss.",
+      "How unfortunate for me!",
+      "The money isn't going down a drain, though, it'll still be used well.",
+      "My loss!",
+      "I lost.",
+      "It's not my hand.",
+      "Lost, ah well."
+    ],
+    "oppFold": [
+      "Won't try? Alright.",
+      "Folding? Alright.",
+      "No good cards, huh.",
+      "No good?",
+      "Better luck next time."
+    ],
+    "oppStrip": [
+      "It's your turn to strip.",
+      "One article, please.",
+      "Just one piece, for {0}."
+    ],
+    "tipsy": [],
+    "triumph": [
+      "Well, I seem to have won the entire table. How very sporting of you."
+    ],
+    "out": [
+      "Oh no, I lost everything forever!"
+    ]
+  },
+  "scenarios": []
+}

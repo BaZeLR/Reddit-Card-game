@@ -1,0 +1,114 @@
+{
+  "id": "Imli",
+  "name": "Imli",
+  "currency": "Money",
+  "brashness": 0,
+  "portrait": "portrait.png",
+  "openingMedia": "1.png",
+  "intro": "",
+  "wardrobe": [
+    {
+      "item": "jacket",
+      "value": 100,
+      "line": "Ah damn, I guess I have to lose the jacket.",
+      "media": "2.png"
+    },
+    {
+      "item": "belt",
+      "value": 100,
+      "line": "Well fine, there goes my belt.",
+      "media": "3.png"
+    },
+    {
+      "item": "tank top",
+      "value": 100,
+      "line": "It's more comfortable this way anyway.",
+      "media": "4.png"
+    },
+    {
+      "item": "pants",
+      "value": 100,
+      "line": "Well, they were gonna fall down anyway with no belt on.",
+      "media": "5.png"
+    },
+    {
+      "item": "bra",
+      "value": 100,
+      "line": "Dammit! Ok, fine, bra time.",
+      "media": "6.png"
+    },
+    {
+      "item": "panties",
+      "value": 100,
+      "line": "...",
+      "media": "7.png"
+    }
+  ],
+  "ending": [
+    {
+      "line": "I think you're cheating.",
+      "media": "8.png"
+    }
+  ],
+  "dialogue": {
+    "shuffle": [],
+    "pot": [
+      "Pot stays."
+    ],
+    "deal": [
+      "Ok, deal."
+    ],
+    "bet": [
+      "I'll bet {0}."
+    ],
+    "raise": [
+      "Raise you {0}."
+    ],
+    "call": [
+      "I call."
+    ],
+    "stay": [
+      "I'll stay."
+    ],
+    "fold": [
+      "Ugh, I fold."
+    ],
+    "newCards": [
+      "Gimme {0} card(s)."
+    ],
+    "holdCards": [
+      "I'll keep this hand."
+    ],
+    "reveal": [
+      "Looks like I have {0}."
+    ],
+    "win": [
+      "Ha! I win!",
+      "Heh heh, got you.",
+      "I win this hand!",
+      "Yeah, that's mine.",
+      "Gimme that loot!"
+    ],
+    "lose": [
+      "Hmm, you win this one.",
+      "Damn, you win.",
+      "Fine, there you go.",
+      "Ok that one's yours.",
+      "Damn, you got that one."
+    ],
+    "oppFold": [
+      "Good call."
+    ],
+    "oppStrip": [
+      "Heh, yeah, take it off."
+    ],
+    "tipsy": [],
+    "triumph": [
+      "Ha ha ha! That's it?"
+    ],
+    "out": [
+      "WHAT? They do NOT glow!"
+    ]
+  },
+  "scenarios": []
+}

@@ -1,0 +1,116 @@
+{
+  "id": "Aggeia",
+  "name": "Aggeia",
+  "brashness": 0,
+  "currency": "Money",
+  "portrait": "portrait.png",
+  "openingMedia": "1.png",
+  "intro": "",
+  "wardrobe": [
+    {
+      "item": "leg gear",
+      "value": 100,
+      "line": "Hmph, ok, I'll lose the leg gear.",
+      "media": "2.png"
+    },
+    {
+      "item": "skirt",
+      "value": 100,
+      "line": "Lose the skirt? Hm... ok.",
+      "media": "3.png"
+    },
+    {
+      "item": "top",
+      "value": 100,
+      "line": "Hmm... fine, I'll drop the top.",
+      "media": "4.png"
+    },
+    {
+      "item": "underwear",
+      "value": 100,
+      "line": "Oh come on! If you're lying... undies off...",
+      "media": "5.png"
+    },
+    {
+      "item": "hairband",
+      "value": 100,
+      "line": "HA HA! I'm not out yet! Hairband is go!",
+      "media": "6.png"
+    }
+  ],
+  "ending": [
+    {
+      "line": "Hmph, ok, I guess you earned a peek.",
+      "media": "7.png"
+    },
+    {
+      "line": "I'm out of clothes... maybe I can improvise?",
+      "media": "8.png"
+    },
+    {
+      "line": "Ahnn~ I... I guess I lose~",
+      "media": "9.png"
+    }
+  ],
+  "dialogue": {
+    "shuffle": [],
+    "pot": [
+      "Pot stays."
+    ],
+    "deal": [
+      "Shuffle."
+    ],
+    "bet": [
+      "I'll bet {0}."
+    ],
+    "raise": [
+      "I'll raise {0}."
+    ],
+    "call": [
+      "Sounds like a bluff to me."
+    ],
+    "stay": [
+      "I guess I'll stay."
+    ],
+    "fold": [
+      "Um... fold?"
+    ],
+    "newCards": [
+      "Gimme {0} cards."
+    ],
+    "holdCards": [
+      "Um, I'll stick with whatever I've got."
+    ],
+    "reveal": [
+      "Ok, I've got {0}."
+    ],
+    "win": [
+      "Seriously? I won?",
+      "You'll tell me if I win, right?",
+      "Pfft, you just lost cards to a blind woman!",
+      "You're not just letting me win, are you?",
+      "Score one for The Fluff!"
+    ],
+    "lose": [
+      "Are you looking at my cards? Me neither.",
+      "You better not be cheating.",
+      "Hmph, taking advantage of a blind girl.",
+      "I'll take your word for it.",
+      "If you're lying..."
+    ],
+    "oppFold": [
+      "That's what I thought."
+    ],
+    "oppStrip": [
+      "Ok, lemme grab a feel of ya~"
+    ],
+    "tipsy": [],
+    "triumph": [
+      "Hmm, strip poker seems rather unsatisfying..."
+    ],
+    "out": [
+      "I want a rematch~"
+    ]
+  },
+  "scenarios": []
+}

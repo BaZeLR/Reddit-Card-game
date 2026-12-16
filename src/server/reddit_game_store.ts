@@ -1,6 +1,7 @@
 import { Card, Deck, Hand } from './core/basicUtils';
-import { Character } from './core/StandardCharacter';
-import { Opponent as VickiOpponent } from './core/opponents/Vicki';
+import { DEFAULT_ITEM_VALUE } from './core/StandardCharacter';
+import type { BettingHistory } from './core/bettingHistory';
+import { buildAI, detectModule } from './core/roster';
 import { GameManager, GameStage, Player, type GameSettings, type QueuedMessage } from './core/gameManager';
 
 const GAME_STATE_VERSION = 1;
@@ -23,14 +24,16 @@ type SerializedAIState = {
   callOwed: number;
   onTry: number;
   folded: boolean;
-  revealedIndices: number[];
   wardrobeItems: string[];
-  stripStates: string[];
+  wardrobePrices?: Record<string, number>;
   brashness: number;
   baseBrashness: number;
   drinksTotal: number;
   consecutiveDrinks: number;
   drankThisRound: boolean;
+  declinedDrink?: boolean;
+  drinkCard?: string;
+  lastTease?: string;
   cards: SerializedCard[];
 };
 
@@ -41,6 +44,7 @@ type SerializedPlayer = {
 
 export type SerializedGame = {
   version: number;
+  table?: string | null;
   settings: GameSettings;
   currency: string;
   cardFolder: string;
@@ -68,8 +72,10 @@ export type SerializedGame = {
     messageDisplay: QueuedMessage[];
     stripImages: Record<string, string | null>;
     stripIndices: Record<string, number>;
-    debtNotified: Record<string, number>;
     lastRoundShowdown: boolean;
+    drawOrder?: number[];
+    handWinners?: string[];
+    betting?: BettingHistory;
   };
   deck: SerializedCard[] | null;
   players: SerializedPlayer[];
@@ -118,20 +124,6 @@ function deserializeDeck(cards?: SerializedCard[] | null): Deck | null {
   return deck;
 }
 
-function detectModule(ai: Character): string {
-  if (ai instanceof VickiOpponent) {
-    return 'Vicki';
-  }
-  return 'Standard';
-}
-
-function buildAI(moduleName: string): Character {
-  if (moduleName === 'Vicki') {
-    return new VickiOpponent();
-  }
-  return new Character();
-}
-
 export function serializeGame(manager: GameManager): SerializedGame {
   const settings: GameSettings = {
     startMoney: manager.setMoney,
@@ -142,6 +134,7 @@ export function serializeGame(manager: GameManager): SerializedGame {
   };
   return {
     version: GAME_STATE_VERSION,
+    table: manager.table,
     settings,
     currency: manager.currency,
     cardFolder: manager.cardFolder,
@@ -169,8 +162,10 @@ export function serializeGame(manager: GameManager): SerializedGame {
       messageDisplay: [...manager.messageDisplay],
       stripImages: { ...manager.stripImages },
       stripIndices: { ...manager.stripIndices },
-      debtNotified: { ...manager.debtNotified },
       lastRoundShowdown: manager.lastRoundShowdown,
+      drawOrder: [...manager.drawOrder],
+      handWinners: [...manager.handWinners],
+      betting: structuredClone(manager.betting),
     },
     deck: serializeDeck(manager.deck),
     players: manager.characters.map((player) => {
@@ -187,14 +182,16 @@ export function serializeGame(manager: GameManager): SerializedGame {
           callOwed: ai.callOwed ?? 0,
           onTry: ai.onTry ?? 0,
           folded: ai.folded ?? false,
-          revealedIndices: Array.isArray(ai.revealedIndices) ? ai.revealedIndices : [],
           wardrobeItems: Array.isArray(ai.wardrobeItems) ? ai.wardrobeItems : [],
-          stripStates: Array.isArray(ai.stripStates) ? ai.stripStates : [],
+          wardrobePrices: { ...ai.wardrobePrices },
           brashness: ai.brashness ?? 0,
-          baseBrashness: ai.baseBrashness ?? 0,
+          baseBrashness: ai.baseBrashness ?? ai.brashness,
           drinksTotal: ai.drinksTotal ?? 0,
           consecutiveDrinks: ai.consecutiveDrinks ?? 0,
           drankThisRound: ai.drankThisRound ?? false,
+          declinedDrink: ai.declinedDrink,
+          drinkCard: ai.drinkCard,
+          lastTease: ai.lastTease,
           cards: serializeHand(ai.cards),
         },
       };
@@ -217,18 +214,18 @@ export function deserializeGame(payload: SerializedGame): GameManager {
     ai.callOwed = aiState?.callOwed ?? 0;
     ai.onTry = aiState?.onTry ?? 0;
     ai.folded = aiState?.folded ?? false;
-    ai.revealedIndices = Array.isArray(aiState?.revealedIndices) ? aiState.revealedIndices : [];
     if (Array.isArray(aiState?.wardrobeItems) && aiState.wardrobeItems.length) {
       ai.wardrobeItems = aiState.wardrobeItems;
     }
-    if (Array.isArray(aiState?.stripStates) && aiState.stripStates.length) {
-      ai.stripStates = aiState.stripStates;
-    }
-    ai.brashness = aiState?.brashness ?? ai.brashness ?? 0;
-    ai.baseBrashness = aiState?.baseBrashness ?? ai.baseBrashness ?? 0;
+    if (aiState?.wardrobePrices) ai.wardrobePrices = { ...aiState.wardrobePrices };
+    ai.baseBrashness = aiState?.baseBrashness ?? ai.brashness;
+    ai.brashness = aiState?.brashness ?? ai.baseBrashness;
     ai.drinksTotal = aiState?.drinksTotal ?? 0;
     ai.consecutiveDrinks = aiState?.consecutiveDrinks ?? 0;
     ai.drankThisRound = aiState?.drankThisRound ?? false;
+    ai.declinedDrink = aiState?.declinedDrink ?? false;
+    ai.drinkCard = aiState?.drinkCard ?? '';
+    ai.lastTease = aiState?.lastTease ?? '';
     ai.cards = deserializeHand(aiState?.cards ?? []);
     return new Player(ai, player.maxTries ?? 1);
   });
@@ -259,11 +256,39 @@ export function deserializeGame(payload: SerializedGame): GameManager {
   manager.dealer = state.dealer ?? manager.dealer;
   manager.currentlyOn = state.currentlyOn ?? manager.currentlyOn;
   manager.gameStage = (state.gameStage as GameStage) ?? manager.gameStage;
-  manager.messageDisplay = Array.isArray(state.messageDisplay) ? [...state.messageDisplay] : [];
+  if (state.betting) {
+    manager.betting = structuredClone(state.betting);
+  } else if ([GameStage.BET_AND_STAY, GameStage.RAISE_AND_CALL, GameStage.BET_AND_CALL].includes(manager.gameStage)) {
+    // A legacy save may already be part way through a betting sequence.
+    manager.betting.history = '?';
+  }
+  // A save from the old spectator flow can already contain an eliminated human.
+  const human = players[manager.playerVar];
+  if (manager.gameStage === GameStage.END_ROUND && human && manager.lost.includes(human.AI.name)) {
+    manager.gameStage = GameStage.GAME_OVER;
+  }
+  // Older v1 saves recorded signed, pre-payout balances in the showdown cue.
+  // The current wardrobe may already have changed from the payout.
+  const messages = Array.isArray(state.messageDisplay) ? state.messageDisplay : [];
+  manager.messageDisplay = messages.filter(msg => !msg.tags?.includes('debt')).map(msg => {
+    if (!msg.showdown?.balances?.some(balance => balance < 0)) return msg;
+    const balances = msg.showdown.balances.map((balance, seat) => {
+      const player = players[seat];
+      if (balance >= 0 || !player) return balance;
+      const removed = player.AI.getWardrobeRequiredTries(-balance, DEFAULT_ITEM_VALUE, player.maxTries);
+      return balance + player.AI.getWardrobeMaxDebt(DEFAULT_ITEM_VALUE, removed);
+    });
+    return { ...msg, showdown: { ...msg.showdown, balances } };
+  });
   manager.stripImages = state.stripImages ? { ...state.stripImages } : {};
   manager.stripIndices = state.stripIndices ? { ...state.stripIndices } : {};
-  manager.debtNotified = state.debtNotified ? { ...state.debtNotified } : {};
+  manager.table = payload.table ?? null;
   manager.lastRoundShowdown = state.lastRoundShowdown ?? false;
+  manager.handWinners = [...(state.handWinners ?? [])];
+  manager.drawOrder = [...(state.drawOrder ?? [])];
+  if (!state.drawOrder && manager.gameStage === GameStage.CHANGE_CARDS) {
+    manager.drawOrder = [manager.currentlyOn];
+  }
   manager.deck = deserializeDeck(payload.deck ?? null);
   return manager;
 }

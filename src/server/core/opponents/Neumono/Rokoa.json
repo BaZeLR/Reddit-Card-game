@@ -1,0 +1,200 @@
+{
+  "id": "Rokoa",
+  "name": "Rokoa",
+  "currency": "ZenY",
+  "brashness": 3,
+  "skill": "expert",
+  "bluff": 1,
+  "strategy": "equity",
+  "alternateStrategy": "counter",
+  "switchRate": 40,
+  "verbosity": "chatty",
+  "lewdness": "bold",
+  "portrait": "rich/portrait.png",
+  "openingMedia": "rich/p2-1.png",
+  "intro": "",
+  "wardrobe": [
+    {
+      "item": "shirt",
+      "value": 100,
+      "line": "Off with the shirt. This just means I got more money to mess with.",
+      "media": "rich/p2-2.png"
+    },
+    {
+      "item": "pants",
+      "value": 100,
+      "line": "I will throw my pants at you now. Enjoy.",
+      "media": "rich/p2-3.png"
+    },
+    {
+      "item": "bra",
+      "value": 100,
+      "line": "Time to make myself comfortable.",
+      "media": "rich/p2-4.png"
+    },
+    {
+      "item": "panties",
+      "value": 100,
+      "line": "Time to make myself REAL comfortable.",
+      "media": "rich/p2-5.png"
+    }
+  ],
+  "ending": [
+    {
+      "line": "Alright, you got me after all! Fuck.",
+      "media": ""
+    }
+  ],
+  "dialogue": {
+    "shuffle": [
+      "Time to shuffle!",
+      "Prepare to lose!",
+      "Prepping the deck!",
+      "I'm scrambling cards.",
+      "Shuffling!",
+      "Shuffling!",
+      "Shuffling!",
+      "Shuffling!"
+    ],
+    "pot": [
+      "The pot's staying right here."
+    ],
+    "deal": [
+      "Quit squirming. I haven't even put my hand under the table yet.",
+      "Five cards. And if you keep licking that lip, I'm coming over there.",
+      "You want a better look at my tits? Win a damn hand.",
+      "I'm dealing. Whoever's got a hand on my ass, trust me, I can multitask.",
+      "Come on, cut the deck. I want to see how you bluff with your ass bare."
+    ],
+    "bet": [
+      "I will bet you {0} concrete ZenY that I am winning this!"
+    ],
+    "raise": [
+      "I'll match it and put down {0}.",
+      "That is way too goddamn low. Here's {0} more.",
+      "Here's {0} more so it's not a baby's pot.",
+      "And here's {0} more.",
+      "Let me fix the pot for you with {0} more.",
+      "Okay. Now here's {0} on top."
+    ],
+    "call": [
+      "Call!",
+      "Calling!",
+      "I call!",
+      "I'll match that!",
+      "Yeah, that much sounds good by me.",
+      "And I'll put enough to match.",
+      "Calling!",
+      "That's a call from me.",
+      "Sounds fine, I call!",
+      "... call!",
+      "Call!",
+      "Good 'nough, I call."
+    ],
+    "stay": [
+      "Stay!",
+      "I'm going right ahead and staying.",
+      "I'm staying, and I mean that in every sense of the word!",
+      "Staying!",
+      "I stay!",
+      "Definitely staying.",
+      "Staying!"
+    ],
+    "fold": [
+      "Yeah, I fold!",
+      "Fold!",
+      "I don't shoot myself. I fold!",
+      "This hand is shit. Fold.",
+      "Feels like I'm holding a damn fine in my fingers. Fold.",
+      "I'm not digging this grave. Fold.",
+      "I'm outta this hand!"
+    ],
+    "newCards": [
+      "New cards! {0}!",
+      "Hand {0} right over here.",
+      "Know what I need? {0} cards.",
+      "I'm getting {0} new cards.",
+      "My deck has more than enough room for improvement! {0} new cards!",
+      "{0} cards, and make sure they aren't shit.",
+      "{0}.",
+      "Give me {0} cards."
+    ],
+    "holdCards": [
+      "Know what? I'm good with this hand right here.",
+      "Not gonna mess this hand up with new cards.",
+      "I'll roll the dice with these cards!"
+    ],
+    "reveal": [
+      "{0}!"
+    ],
+    "win": [
+      "And that's my win.",
+      "I won, as expected.",
+      "As it should be, my win.",
+      "My surprise is non existant!",
+      "And that money's mine."
+    ],
+    "lose": [
+      "Bah, my loss.",
+      "I'm not expecting this to continue!",
+      "Enjoy my loss!",
+      "A loss in a game of luck? Color me shitting myself.",
+      "I'm still gonna win the war.",
+      "Don't think my loss even bugs me!"
+    ],
+    "oppFold": [
+      "Yeah, back out and fold!",
+      "Go right ahead and fold then!",
+      "Yeah?",
+      "Alright then.",
+      "Gonna blame it on luck, huh? It's a convenient excuse because it's legitimate, huh.",
+      "Folding? Okay.",
+      "Folding? Good."
+    ],
+    "oppStrip": [
+      "Strip!",
+      "Go on.",
+      "Toss something."
+    ],
+    "tipsy": [
+      "You're buying, Polo? Hell, I'll drink to that.",
+      "Thanks, Polo. Burns like hell. I like it."
+    ],
+    "triumph": [
+      "Been waiting a damn long time for this!"
+    ],
+    "out": [
+      "Been waiting a long damn time for this!"
+    ],
+    "flirt": [
+      "Throw it at me, Polo. Bet I can catch it in my teeth.",
+      "Get over here, Polo. I want a front row seat for this."
+    ],
+    "mock": [
+      "All that scowling, Polo, and the clothes come off just the same.",
+      "You know, Polo, you could've saved yourself a shitload of money."
+    ],
+    "aroused": [
+      "Fuck, Polo. Do that again. Put it back on if you have to.",
+      "I love this part. You get pissy and I get a hell of a view."
+    ],
+    "turnedOn": [
+      "Damn it, Polo, you're making me wet. Happy now?",
+      "I'm horny enough to climb over this table, Polo. Keep going."
+    ],
+    "drunk": [
+      "Two drinks and I wanna fight you, Polo. Or kiss you. Coin toss.",
+      "Another one, Polo? Shit, now I can hear how loud I'm talking."
+    ],
+    "physical": [
+      "Toss it my way, Polo. I want a damn souvenir.",
+      "There it goes, Polo. I could watch you do that all night."
+    ],
+    "refuse": [
+      "Later, Polo. Make me break a damn sweat first.",
+      "Save it. This game's barely started to get good."
+    ]
+  },
+  "scenarios": [],
+  "drinkPolicy": "always"
+}

@@ -1,4 +1,4 @@
-import { GameManager, type GameSettings, Player } from './gameManager';
+import { DEFAULT_START_MONEY, GameManager, type GameSettings, Player } from './gameManager';
 import { Character } from './StandardCharacter';
 
 export type PlayerCharacter = string | false;
@@ -67,7 +67,7 @@ export function createGameManagerFromInit({
 }): GameManager {
   const resolvedCurrency = currency ?? initConfig.currency;
   const resolvedIsChar = typeof isChar === 'boolean' ? isChar : initConfig.playerCharacter !== false;
-  const startMoney = settings.startMoney ?? 200;
+  const startMoney = settings.startMoney ?? DEFAULT_START_MONEY;
 
   const built = opponents.map((opponent): BuiltAI => {
     const ai = opponent.ai ?? new Character();

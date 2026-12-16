@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>New Character Builder · Poker Lounge</title>
+    <link rel="stylesheet" href="style.css">
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg width="54" height="60" viewBox="0 0 54 60" fill="none" aria-hidden="true">
+          <rect x="1" y="12" width="32" height="45" rx="4" transform="rotate(-13 1 12)" stroke="currentColor" />
+          <rect x="18" y="5" width="33" height="47" rx="4" fill="currentColor"/>
+          <path fill="#122020" d="M34.5 17c-3 6-10 9-10 14 0 5 6 7 9 2q0 4-3 6h8q-3-2-3-6c3 5 9 3 9-2 0-5-7-8-10-14"/>
+        </svg>
+        <div>
+          <div class="eyebrow">Poker Lounge</div>
+          <h1>New Character Builder</h1>
+        </div>
+      </div>
+      <div class="buttons">
+        <input id="file" type="file" accept=".json,application/json" hidden>
+        <button type="button" id="import" disabled>Import JSON</button>
+        <button type="button" id="download" disabled>Save draft</button>
+        <button type="button" id="create" class="primary" disabled>Create character</button>
+      </div>
+    </header>
+    <div class="library">
+      <label>Open character
+        <select id="source" disabled><option value="">Blank template</option></select>
+      </label>
+      <small id="copy">Open a character to inspect their original dialogue, wardrobe, media and scenarios. Changes stay in your draft.</small>
+    </div>
+    <details class="guide">
+      <summary>How to add a character</summary>
+      <ol>
+        <li>In <strong>Profile</strong>, give your character a name and an unused ID such as <code>RiverGuest</code>. The file paths update as you type.</li>
+        <li>In <strong>Media</strong>, enter filenames such as <code>portrait.png</code> or <code>scenes/01.mp4</code>. Put the original images and clips in the art folder shown there. <span id="artHint">The builder creates this folder when you click Create character.</span></li>
+        <li>In <strong>Wardrobe</strong>, price each item in removal order. Add the line and image that follow each removal. Optional ending scenes play after the last item.</li>
+        <li>In <strong>Dialogue</strong>, write one alternative per line. A bet of 25 turns <code>I bet {0}.</code> into “I bet 25.”</li>
+        <li>Use <strong>Scenarios</strong> for optional reactions, such as a different line when another player folds. The first matching rule wins.</li>
+        <li>Click <strong>Create character</strong> to save all lines, settings and filenames in <code>character.json</code>. <span id="afterCreate">Return to the game to select your new opponent.</span></li>
+      </ol>
+    </details>
+    <p id="status" role="status">Loading the character template…</p>
+
+    <main hidden>
+      <form id="editor" novalidate>
+        <nav aria-label="Character sections">
+          <button type="button" aria-controls="profile" aria-current="step">Profile</button>
+          <button type="button" aria-controls="wardrobe">Wardrobe</button>
+          <button type="button" aria-controls="dialogue">Dialogue</button>
+          <button type="button" aria-controls="scenarios">Scenarios</button>
+        </nav>
+        <section id="profile">
+          <h2>Identity</h2>
+          <div class="pair">
+            <label>Display name
+              <input name="name" required placeholder="Name at the table">
+            </label>
+            <label>Character ID
+              <input name="id" required maxlength="40" pattern="[A-Z][A-Za-z0-9]{0,39}" placeholder="ExampleId" spellcheck="false">
+              <small>Start with A–Z. Use up to 40 letters and digits.</small>
+            </label>
+          </div>
+          <div class="style">
+            <div>
+              <label class="meter" for="brashness">Brashness <output for="brashness" id="rating"></output></label>
+              <input id="brashness" name="brashness" type="range" min="-5" max="5" step="1">
+              <div class="range"><span>Cautious</span><span>Try −3 to +3</span><span>Bold</span></div>
+            </div>
+            <label>Currency<input name="currency" placeholder="$"></label>
+          </div>
+          <div class="pair">
+            <label>Playing skill
+              <select name="skill">
+                <option value="casual">Casual</option>
+                <option value="regular">Regular</option>
+                <option value="expert">Expert</option>
+              </select>
+            </label>
+            <div>
+              <label class="meter" for="bluff">Bluff frequency <output for="bluff" id="bluff-rating"></output></label>
+              <input id="bluff" name="bluff" type="range" min="-2" max="2" step="1">
+              <div class="range"><span>Less often</span><span>Usual</span><span>More often</span></div>
+            </div>
+          </div>
+          <fieldset class="strategies">
+            <legend>Betting strategy</legend>
+            <div class="pair">
+              <div>
+                <label for="strategy">Primary strategy</label>
+                <select id="strategy" name="strategy" aria-describedby="strategy-hint" required></select>
+                <small id="strategy-hint"></small>
+              </div>
+              <div>
+                <label for="alternateStrategy">Alternate strategy</label>
+                <select id="alternateStrategy" name="alternateStrategy" aria-describedby="alternate-hint" required></select>
+                <small id="alternate-hint"></small>
+              </div>
+            </div>
+            <div>
+              <div class="meter">
+                <label for="switchRate">Chance of alternate per hand</label>
+                <output for="switchRate" id="switch-rate-value" aria-live="off"></output>
+              </div>
+              <input id="switchRate" name="switchRate" type="range" min="0" max="100" step="1" aria-describedby="switch-hint">
+              <small id="switch-hint">The bot chooses once at the start of each hand. Set 0% to lock the primary strategy.</small>
+            </div>
+          </fieldset>
+          <div class="pair">
+            <label>Talkativeness
+              <select name="verbosity">
+                <option value="quiet">Quiet</option>
+                <option value="normal">Normal</option>
+                <option value="chatty">Chatty</option>
+              </select>
+            </label>
+            <label>Lewdness
+              <select name="lewdness">
+                <option value="reserved">Reserved</option>
+                <option value="playful">Playful</option>
+                <option value="bold">Bold</option>
+              </select>
+            </label>
+          </div>
+          <small>Choose how talkative and direct your opponent is. Write their reactions under Dialogue → Teasing and drinks.</small>
+          <label>When offered a drink
+            <select name="drinkPolicy">
+              <option value="always">Accepts</option>
+              <option value="later">Waits for excitement</option>
+              <option value="never">Never drinks</option>
+              <option value="exotic">Orders something the bar doesn’t have</option>
+            </select>
+          </label>
+          <small>Give them a line for turning down the offer or asking for their favorite drink in Dialogue.</small>
+          <label>First hand introduction
+            <textarea name="intro" data-preview="intro" rows="2" placeholder="Optional greeting before the first hand"></textarea>
+          </label>
+          <h2 class="divider">Media</h2>
+          <div class="paths">
+            <div>
+              <div>Art folder<code id="folder"></code></div>
+              <button type="button" data-copy="folder" aria-label="Copy art folder path">Copy</button>
+            </div>
+            <div>
+              <div>Profile and dialogue<code id="profilePath"></code></div>
+              <button type="button" data-copy="profilePath" aria-label="Copy profile file path">Copy</button>
+            </div>
+            <small role="status" id="copyStatus"></small>
+          </div>
+          <small>Enter filenames relative to the art folder. Use / for subfolders.</small>
+          <div class="pair">
+            <div class="asset">
+              <label>Portrait image<input name="portrait" placeholder="portrait.png" spellcheck="false"></label>
+            </div>
+            <div class="asset">
+              <label>Opening image or video<input name="openingMedia" placeholder="opening.mp4" spellcheck="false"></label>
+            </div>
+          </div>
+          <small>Both are optional. Use a picture or MP4 for the opening. With no files, the game shows a card back.</small>
+        </section>
+
+        <section id="wardrobe" hidden>
+          <h2>Wardrobe</h2>
+          <p>List items in the order they come off. Each one adds its own value to the character’s credit. A blank media field keeps the previous image or video.</p>
+          <div id="items"></div>
+          <button type="button" data-add="items">+ Add item</button>
+          <h2 class="divider">Ending scenes</h2>
+          <p>Optional scenes play in order after the last item. These lines and media leave the character’s credit unchanged.</p>
+          <div id="endings"></div>
+          <button type="button" data-add="endings">+ Add ending scene</button>
+        </section>
+
+        <section id="dialogue" hidden>
+          <h2>Table talk</h2>
+          <p>Write one alternative per line. Select a field to preview the line as it will appear at the table.</p>
+          <div id="lines"></div>
+          <h2 class="divider">Teasing and drinks</h2>
+          <p>Write in your opponent’s voice. How do they react when you lose clothes or offer a drink? For a lost item, use <code>{0}</code> for its value and <code>{1}</code> for the currency.</p>
+          <div id="reactions"></div>
+        </section>
+
+        <section id="scenarios" hidden>
+          <h2>Situational reactions</h2>
+          <p>When the other player acts, the game checks these rules from the top. The first match replaces the usual reaction. Place specific conditions above “Always”.</p>
+          <div id="rules"></div>
+          <button type="button" data-add="rules">+ Add scenario</button>
+        </section>
+      </form>
+      <aside aria-label="Character preview">
+        <div class="card">
+          <div class="eyebrow">Character preview</div>
+          <div class="monogram" aria-hidden="true" id="monogram">♠</div>
+          <h2 id="display"></h2>
+          <p id="personality"></p>
+          <p id="strategy-summary"></p>
+          <dl>
+            <div><dt>Items</dt><dd id="count"></dd></div>
+            <div><dt>Credit</dt><dd id="credit"></dd></div>
+            <div><dt>Scenarios</dt><dd id="ruleCount"></dd></div>
+          </dl>
+        </div>
+        <div class="sample">
+          <label>Dialogue preview<select id="event"></select></label>
+          <blockquote id="speech"></blockquote>
+          <button type="button" id="variant" hidden>Next line →</button>
+        </div>
+        <p class="note"><strong>Save draft</strong> downloads a JSON file. <strong>Create character</strong> saves your lines and settings as a new opponent. Existing characters stay intact.</p>
+      </aside>
+    </main>
+
+    <dialog id="preview" aria-labelledby="filename">
+      <div class="row">
+        <strong id="filename"></strong>
+        <button type="button" id="closePreview">Close</button>
+      </div>
+      <div id="assetView"></div>
+      <p id="caption"></p>
+    </dialog>
+    <template id="controls">
+      <div class="row">
+        <strong></strong>
+        <button type="button" data-move="-1" aria-label="Move up" title="Move up">↑</button>
+        <button type="button" data-move="1" aria-label="Move down" title="Move down">↓</button>
+        <button type="button" data-remove>Remove</button>
+      </div>
+    </template>
+    <template id="item">
+      <fieldset>
+        <div class="pair">
+          <label>Item name<input name="item" required placeholder="Unique item name"></label>
+          <label>Item value<input name="value" type="number" min="1" step="1" required></label>
+        </div>
+        <label>Line when removed<textarea name="line" rows="2" placeholder="Optional reaction"></textarea></label>
+        <div class="asset"><label>Image or video after removal<input name="media" spellcheck="false" placeholder="Optional filename"></label></div>
+      </fieldset>
+    </template>
+    <template id="transition">
+      <fieldset>
+        <label>Ending line<textarea name="line" rows="3" placeholder="Optional dialogue"></textarea></label>
+        <div class="asset"><label>Image or video<input name="media" spellcheck="false" placeholder="Optional filename"></label></div>
+      </fieldset>
+    </template>
+    <template id="rule">
+      <fieldset>
+        <div class="pair">
+          <label>Other player
+            <select name="trigger">
+              <option value="fold">Folds</option>
+              <option value="strip">Removes an item</option>
+              <option value="win">Wins the hand</option>
+              <option value="bet">Bets</option>
+              <option value="call">Calls</option>
+              <option value="stay">Checks</option>
+              <option value="new_cards">Draws cards</option>
+              <option value="hold_cards">Keeps cards</option>
+              <option value="reveal">Reveals the hand</option>
+            </select>
+          </label>
+          <label>Character condition
+            <select name="condition">
+              <option value="always">Always</option>
+              <option value="inDebt">In debt</option>
+              <option value="tipsy">Tipsy</option>
+              <option value="lastItem">One item left</option>
+            </select>
+          </label>
+        </div>
+        <label>Specific other player<input name="speaker" placeholder="Leave blank for any player"></label>
+        <label>Reaction<textarea name="line" rows="2" required placeholder="Line to say when this rule applies"></textarea></label>
+        <div class="asset"><label>Image or video during reaction<input name="media" spellcheck="false" placeholder="Optional filename"></label></div>
+      </fieldset>
+    </template>
+  </body>
+</html>

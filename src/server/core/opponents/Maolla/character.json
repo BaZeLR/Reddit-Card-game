@@ -1,0 +1,153 @@
+{
+  "id": "Maolla",
+  "name": "Maolla",
+  "brashness": 0,
+  "skill": "expert",
+  "bluff": -1,
+  "strategy": "cfr",
+  "alternateStrategy": "counter",
+  "switchRate": 20,
+  "verbosity": "quiet",
+  "lewdness": "playful",
+  "currency": "Money",
+  "portrait": "portrait.png",
+  "openingMedia": "1.png",
+  "intro": "",
+  "wardrobe": [
+    {
+      "item": "armor",
+      "value": 100,
+      "line": "Don't get excited yet, this is just the hardware.",
+      "media": "2.png"
+    },
+    {
+      "item": "flight suit",
+      "value": 100,
+      "line": "Hold on, I've still got the body sock.",
+      "media": "3.png"
+    },
+    {
+      "item": "body sock",
+      "value": 100,
+      "line": "Whoops. Well then... help me take this off?",
+      "media": "4.png"
+    },
+    {
+      "item": "underwear",
+      "value": 100,
+      "line": "Oh dear, last piece. Play for favors?",
+      "media": "5.png"
+    }
+  ],
+  "ending": [
+    {
+      "line": "Hey, showing off is a favor. Keep playing.",
+      "media": "6.png"
+    },
+    {
+      "line": "My hands are a bit rough, so I'll do this!",
+      "media": "7.png"
+    },
+    {
+      "line": "I can still talk, so I can keep playing!",
+      "media": "8.png"
+    },
+    {
+      "line": "Gog damnit. I, uh... Ah, fuck it. You win. Enjoy~",
+      "media": "9.png"
+    }
+  ],
+  "dialogue": {
+    "shuffle": [],
+    "pot": [
+      "Ok, new cards!"
+    ],
+    "deal": [
+      "Shuffle 'em."
+    ],
+    "bet": [
+      "I'll wager {0}."
+    ],
+    "raise": [
+      "I'll raise you {0}."
+    ],
+    "call": [
+      "I'll stay."
+    ],
+    "stay": [
+      "I'll stay."
+    ],
+    "fold": [
+      "These aren't good enough, I fold."
+    ],
+    "newCards": [
+      "I'll take {0} card(s)."
+    ],
+    "holdCards": [
+      "I think these are fine."
+    ],
+    "reveal": [
+      "I've got {0}"
+    ],
+    "win": [
+      "Cheer up, you haven't lost yet.",
+      "I think I like this human game.",
+      "Don't worry, I can't read your mind - for now!",
+      "I win!",
+      "Guess you'll have to try a little harder."
+    ],
+    "lose": [
+      "Huh. More money for you, then.",
+      "Guess I need to work on my poker face.",
+      "These things are hard to hold!",
+      "Oh, you win.",
+      "You using a hidden camera or something?"
+    ],
+    "oppFold": [
+      "No good cards, huh?"
+    ],
+    "oppStrip": [
+      "Make a show of it~"
+    ],
+    "tipsy": [
+      "For me? Let's see how strong you make these on Earth.",
+      "Thanks. Huh. A little heat, a little buzz. I like it."
+    ],
+    "triumph": [
+      "Hey, not gonna give me a show before you go?"
+    ],
+    "out": [
+      "Mmm!"
+    ],
+    "flirt": [
+      "Need a hand with the hardware?",
+      "Go on. I'll tell you when to turn around~"
+    ],
+    "mock": [
+      "Huh. You humans shed pieces pretty easily.",
+      "You planned that, right? Saves me reading your mind."
+    ],
+    "aroused": [
+      "Mmm. I like the way humans come apart.",
+      "Hold that pose. I'd like to remember the details."
+    ],
+    "turnedOn": [
+      "Oh dear. I'm hot enough to steam up a visor.",
+      "Mmm. My pulse just doubled. Guess I like this game."
+    ],
+    "drunk": [
+      "Two of those and I can barely pick up a card.",
+      "Another? If I start reading minds, yours goes first."
+    ],
+    "physical": [
+      "Mmm. No mind reading needed for that one.",
+      "Is that your way of asking for a little more room?"
+    ],
+    "refuse": [
+      "Later. I want to see how high you'll wager first.",
+      "Mmm, tempt me again once things heat up."
+    ]
+  },
+  "scenarios": [],
+  "drinkPolicy": "later"
+}

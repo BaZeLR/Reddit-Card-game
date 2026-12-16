@@ -1,11 +1,12 @@
-import express from 'express';
+import express, { type ErrorRequestHandler } from 'express';
 import { randomUUID } from 'crypto';
 import { InitResponse, IncrementResponse, DecrementResponse } from '../shared/types/api';
 import { redis, createServer, context } from '@devvit/web/server';
 import { createPost } from './core/post';
-import { GameManager, GameStage, Player, type GameSettings } from './core/gameManager';
-import { Character } from './core/StandardCharacter';
-import { Opponent as VickiOpponent } from './core/opponents/Vicki';
+import { GameStage, type GameManager } from './core/gameManager';
+import { createGame, gameList } from './core/roster';
+import { readHall, standardTable, updateHall } from './hall';
+import { APP_OWNER_ID, readStatistics, recordPlay } from './statistics';
 import { deserializeGame, serializeGame, type SerializedGame } from './reddit_game_store';
 
 const app = express();
@@ -19,22 +20,6 @@ app.use(express.text());
 
 const router = express.Router();
 
-type PlayerConfig = {
-  name?: string;
-  money?: number;
-  maxTries?: number;
-  module?: string;
-};
-
-type GameCreateRequest = {
-  players: PlayerConfig[];
-  settings?: GameSettings;
-  currency?: string;
-  rules?: number;
-  isChar?: boolean;
-  playerVar?: number;
-};
-
 type ChangeModeRequest = {
   mode: GameStage | string;
   tie?: boolean;
@@ -44,13 +29,7 @@ type ActionRequest = {
   action: string;
   amount?: number;
   indices?: number[];
-};
-
-type OpponentInfo = {
-  name: string;
-  displayName?: string;
-  portrait?: string | null;
-  media: string[];
+  target?: number;
 };
 
 type StoredClientState = {
@@ -75,8 +54,6 @@ type StoredStats = {
 };
 
 const STATS_PREFIX = 'poker:stats:';
-
-const gameCache = new Map<string, GameManager>();
 
 function gameKey(gameId: string): string {
   return `poker_game:${gameId}`;
@@ -167,70 +144,36 @@ async function recordGameResult(isWin: boolean, trophies: string[] = []): Promis
   await saveStats(stats);
 }
 
-async function saveGame(gameId: string, manager: GameManager): Promise<void> {
-  gameCache.set(gameId, manager);
-  try {
-    const payload = serializeGame(manager);
-    await redis.set(gameKey(gameId), JSON.stringify(payload));
-  } catch (error) {
-    console.error(`Failed to persist game ${gameId}:`, error);
+// Consecutive actions can run on different Devvit workers. Read the last committed hand.
+async function saveGame(gameId: string, manager: GameManager, playedTable?: string): Promise<void> {
+  const ownerId = context.userId ?? null;
+  const key = gameKey(gameId);
+  const game = JSON.stringify({ ...serializeGame(manager), ownerId });
+  const finished = manager.gameStage === GameStage.GAME_OVER;
+  const winner = finished && manager.state().winnerName;
+  const won = winner && winner === manager.characters[manager.playerVar]?.AI.name;
+  if (playedTable && won && ownerId) {
+    await updateHall(ownerId, { won: playedTable, gameKey: key, game });
+  } else {
+    await redis.set(key, game);
+  }
+  if (playedTable) {
+    try {
+      await recordPlay(gameId, playedTable, finished ? (won ? 'wins' : 'losses') : null);
+    } catch {
+      // The game already committed. Never invite the client to repeat a bet.
+      console.error('Private statistics update failed.');
+    }
   }
 }
 
 async function loadGame(gameId: string): Promise<GameManager | null> {
-  const cached = gameCache.get(gameId);
-  if (cached) {
-    return cached;
-  }
-  try {
-    const raw = await redis.get(gameKey(gameId));
-    if (!raw) {
-      return null;
-    }
-    const payload = JSON.parse(raw);
-    const manager = deserializeGame(payload);
-    gameCache.set(gameId, manager);
-    return manager;
-  } catch (error) {
-    console.error(`Failed to load game ${gameId}:`, error);
-    return null;
-  }
-}
-
-type BuiltAI = {
-  config: PlayerConfig;
-  ai: Character;
-};
-
-function buildAI(config: PlayerConfig, defaultMoney: number): BuiltAI {
-  const money = config.money ?? defaultMoney;
-  let ai: Character;
-  if (config.module === 'Vicki') {
-    ai = new VickiOpponent();
-  } else {
-    ai = new Character();
-  }
-  if (config.name) {
-    ai.name = config.name;
-  }
-  ai.money = (ai.money ?? 0) + money;
-  ai.totalBet = ai.totalBet ?? 0;
-  ai.lastBet = ai.lastBet ?? 0;
-  ai.owed = ai.owed ?? 0;
-  ai.onTry = ai.onTry ?? 0;
-  return { config, ai };
-}
-
-function resolveMaxTries(config: PlayerConfig, ai: Character, fallback: number): number {
-  const imageCount = Array.isArray(ai.imageMessages) ? ai.imageMessages.length : 0;
-  const stripCount = imageCount > 1 ? imageCount - 1 : 0;
-  const wardrobeCount = Array.isArray(ai.wardrobeItems) ? ai.wardrobeItems.length : 0;
-  const resolved =
-    config.maxTries ?? (wardrobeCount > 0 ? wardrobeCount : stripCount > 0 ? stripCount : fallback);
-  if (resolved > 0) {
-    return resolved;
-  }
-  return fallback > 0 ? fallback : 1;
+  const raw = await redis.get(gameKey(gameId));
+  if (raw == null) return null;
+  const saved = JSON.parse(raw) as SerializedGame & { ownerId?: string | null };
+  // UUIDs issued before owner metadata was added remain playable.
+  if (saved.ownerId !== undefined && saved.ownerId !== (context.userId ?? null)) return null;
+  return deserializeGame(saved);
 }
 
 router.get<{ postId: string }, InitResponse | { status: string; message: string }>(
@@ -462,46 +405,49 @@ router.post('/load', async (_req, res): Promise<void> => {
   }
 });
 
-router.get('/opponents', async (_req, res): Promise<void> => {
-  const opponents: OpponentInfo[] = [
-    {
-      name: 'Vicki',
-      displayName: new VickiOpponent().name,
-      portrait: '/opponents/Vicki/Vportrait.png',
-      media: [
-        '/opponents/Vicki/V_images/V1.png',
-        '/opponents/Vicki/V_images/V2.png',
-        '/opponents/Vicki/V_images/V3.png',
-        '/opponents/Vicki/V_images/V4.png',
-        '/opponents/Vicki/V_images/V5.png',
-        '/opponents/Vicki/V_images/V6.png',
-      ],
-    },
-  ];
-  res.json(opponents);
+router.get('/opponents', (_req, res) => {
+  res.json(gameList);
+});
+
+router.get('/hall', async (_req, res): Promise<void> => {
+  res.set('Cache-Control', 'private, no-store').json(await readHall());
+});
+
+router.get('/statistics', async (_req, res): Promise<void> => {
+  res.set('Cache-Control', 'private, no-store');
+  if (context.userId !== APP_OWNER_ID) {
+    res.status(403).json({ message: 'Owner access required.' });
+    return;
+  }
+  res.json(await readStatistics());
+});
+
+router.post('/hall', async (req, res): Promise<void> => {
+  const { userId, username } = context;
+  if (!userId) {
+    res.status(401).json({ message: 'Sign in to Reddit to manage your listing.' });
+    return;
+  }
+  if (typeof req.body?.listed !== 'boolean' || Object.keys(req.body).length !== 1) {
+    res.status(400).json({ message: 'Expected a listing preference.' });
+    return;
+  }
+  if (req.body.listed && !username) {
+    res.status(403).json({ message: 'Reddit username unavailable.' });
+    return;
+  }
+  await updateHall(userId, { listed: req.body.listed });
+  res.set('Cache-Control', 'private, no-store').json(await readHall());
 });
 
 router.post('/games', async (req, res): Promise<void> => {
-  const body = req.body as GameCreateRequest;
-  const settings: GameSettings = body.settings ?? {};
-  const defaultMoney = settings.startMoney ?? 200;
-  const built = (body.players ?? []).map((player) => buildAI(player, defaultMoney));
-  const maxImageCount = built.reduce((max, entry) => {
-    const count = Array.isArray(entry.ai.imageMessages) ? entry.ai.imageMessages.length : 0;
-    return Math.max(max, count);
-  }, 0);
-  const fallbackMaxTries = Math.max(maxImageCount - 1, 1);
-  const players = built.map(
-    ({ config, ai }) => new Player(ai, resolveMaxTries(config, ai, fallbackMaxTries))
-  );
-  const manager = new GameManager({
-    characters: players,
-    settings,
-    currency: body.currency ?? '$',
-    playerVar: body.playerVar ?? 0,
-    isChar: body.isChar ?? false,
-    rules: body.rules ?? 0,
-  });
+  let manager: GameManager;
+  try {
+    manager = createGame(req.body);
+  } catch (error) {
+    res.status(400).json({ message: error instanceof Error ? error.message : 'Invalid table.' });
+    return;
+  }
   const gameId = randomUUID();
   await saveGame(gameId, manager);
   res.json({ id: gameId, state: manager.state() });
@@ -523,8 +469,17 @@ router.post('/games/:gameId/mode', async (req, res): Promise<void> => {
     return;
   }
   const body = req.body as ChangeModeRequest;
-  manager.change_mode(body.mode, body.tie ?? false);
-  await saveGame(req.params.gameId, manager);
+  try {
+    if (body?.mode !== 'start_round') {
+      throw new Error('Unknown table command.');
+    }
+    manager.change_mode(body.mode);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Invalid table command.';
+    res.status(400).json({ status: 'error', message });
+    return;
+  }
+  await saveGame(req.params.gameId, manager, standardTable(manager));
   res.json({ id: req.params.gameId, state: manager.state() });
 });
 
@@ -536,13 +491,13 @@ router.post('/games/:gameId/action', async (req, res): Promise<void> => {
   }
   const body = req.body as ActionRequest;
   try {
-    manager.poker_action(body.action, body.amount, body.indices);
+    manager.poker_action(body.action, body.amount, body.indices, body.target);
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown action error';
     res.status(400).json({ status: 'error', message });
     return;
   }
-  await saveGame(req.params.gameId, manager);
+  await saveGame(req.params.gameId, manager, standardTable(manager));
   res.json({ id: req.params.gameId, state: manager.state() });
 });
 
@@ -559,34 +514,25 @@ router.post('/games/:gameId/messages', async (req, res): Promise<void> => {
     msg = manager.next_message();
   }
   const playerName = manager.characters[manager.playerVar]?.AI.name ?? '';
-  let sawGameOver = false;
-  for (const entry of drained) {
-    const tags = Array.isArray(entry.tags) ? entry.tags : [];
-    if (tags.includes('game_over')) {
-      sawGameOver = true;
-    }
-    if (
-      entry.assoc_action === 'end_round' &&
-      tags.includes('win') &&
-      typeof entry.text === 'string' &&
-      entry.text.includes('wins the pot')
-    ) {
-      const winnerName = entry.name || entry.text.split(' wins the pot')[0];
-      const isWin = winnerName === playerName;
-      await recordHandResult(isWin);
-    }
+  if (drained.some((entry) => entry.assoc_action === 'end_round' && entry.tags.includes('win'))) {
+    await recordHandResult(manager.handWinners.includes(playerName));
   }
-  if (sawGameOver && manager.gameStage === GameStage.GAME_OVER) {
-    const winnerName = manager.state().winnerName ?? '';
-    const isWin = winnerName === playerName && Boolean(playerName);
-    const opponent =
-      manager.characters.find((_player, idx) => idx !== manager.playerVar)?.AI ?? null;
-    const trophies = isWin && opponent ? opponent.wardrobeItems ?? [] : [];
+  if (drained.some((entry) => entry.tags.includes('game_over')) && manager.gameStage === GameStage.GAME_OVER) {
+    const isWin = manager.state().winnerName === playerName && Boolean(playerName);
+    const trophies = isWin ? manager.characters.flatMap(
+      ({ AI }, idx) => idx === manager.playerVar ? [] : AI.wardrobeItems
+    ) : [];
     await recordGameResult(isWin, trophies);
   }
   await saveGame(req.params.gameId, manager);
   res.json(drained);
 });
+
+const gameStorageError: ErrorRequestHandler = (error, _req, res, _next) => {
+  console.error('Failed to read or persist game:', error);
+  res.status(500).json({ status: 'error', message: 'Could not access the game. Please try again.' });
+};
+router.use(['/games', '/save', '/hall', '/statistics'], gameStorageError);
 
 // Use router middleware
 app.use(router);

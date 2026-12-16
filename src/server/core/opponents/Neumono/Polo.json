@@ -1,0 +1,148 @@
+{
+  "id": "Polo",
+  "name": "Polo",
+  "currency": "ZenY",
+  "brashness": 0,
+  "portrait": "rich/portrait.png",
+  "openingMedia": "rich/p1-1.png",
+  "intro": "",
+  "wardrobe": [
+    {
+      "item": "shorts",
+      "value": 100,
+      "line": "I'll lose my shorts. Too short, anyway.",
+      "media": "rich/p1-2.png"
+    },
+    {
+      "item": "shirt",
+      "value": 100,
+      "line": "Even strippers wish they got so much money for taking off a shirt.",
+      "media": "rich/p1-3.png"
+    },
+    {
+      "item": "top",
+      "value": 100,
+      "line": ".... the top.",
+      "media": "rich/p1-4.png"
+    },
+    {
+      "item": "panties",
+      "value": 100,
+      "line": "............ panties.",
+      "media": "rich/p1-5.png"
+    }
+  ],
+  "ending": [
+    {
+      "line": "Alright, I'm out of clothes. I expect that you were not expecting I blush.",
+      "media": ""
+    }
+  ],
+  "dialogue": {
+    "shuffle": [
+      "I'm shuffling.",
+      "I'm shuffling now."
+    ],
+    "pot": [
+      "..."
+    ],
+    "deal": [
+      "The deck is up here. I can see where you're looking.",
+      "Five cards each. Whoever's rubbing my ankle can keep doing that.",
+      "I can shuffle with one hand. Don't ask about the other one.",
+      "I said cut the deck. You can undress me with your eyes when I'm done.",
+      "If staring at my ass helped you count cards, you'd be rich by now."
+    ],
+    "bet": [
+      "I bet {0}.",
+      "I'll bet... hm... {0}.",
+      "I'll chance {0}.",
+      "I'm going to put down {0} here.",
+      "I'll bet.... uh... {0}."
+    ],
+    "raise": [
+      "I'll match, and add {0}.",
+      "Raising {0}.",
+      "I raise that by {0}.",
+      "Okay. Here's {0} more."
+    ],
+    "call": [
+      "I call.",
+      "Call.",
+      "Call.",
+      "That amount is fine, I call.",
+      "I'm calling."
+    ],
+    "stay": [
+      "I'm staying.",
+      "Stay.",
+      "Staying's fine.",
+      "Staying.",
+      "I will stay.",
+      "Staying is fine."
+    ],
+    "fold": [
+      "Fold.",
+      "Fold.",
+      "Fold.",
+      "I fold.",
+      "Cards suck, I fold.",
+      "Not lucky. Fold.",
+      "My cards are not good. I fold."
+    ],
+    "newCards": [
+      "Please give me {0} new cards.",
+      "I'd like {0} new cards.",
+      "New cards. {0} of them."
+    ],
+    "holdCards": [
+      "I'm fine with my current cards.",
+      "Pass on new cards.",
+      "No new cards needed here.",
+      "My cards are fine.",
+      "My cards are fine, keep going."
+    ],
+    "reveal": [
+      "I have {0}."
+    ],
+    "win": [
+      "I win.",
+      "Lucky me.",
+      "I got lucky.",
+      "I win.",
+      "My win.",
+      "..."
+    ],
+    "lose": [
+      "... not good.",
+      "Oh, well. I'm not playing for my life.",
+      "I lose. Congratulations.",
+      "I lose.",
+      "I lose.",
+      "I lose.",
+      "There goes that money of mine.",
+      "Lost. Now I'm worried. Maybe.",
+      "Bad luck of mine.",
+      "Here I was hoping for a long win streak beginning now."
+    ],
+    "oppFold": [
+      "I'd say better luck next time, but I need it.",
+      "Knowing your hive, I was hoping you'd bet it all without having a single pair.",
+      "Very well.",
+      "Folded. Alright.",
+      "You fold? Good.",
+      "No complaints here."
+    ],
+    "oppStrip": [
+      "..."
+    ],
+    "tipsy": [],
+    "triumph": [
+      "You all are making me feel unbeatable in every front, not as though this still wasn't a dumb idea of Rokoa's."
+    ],
+    "out": [
+      "I'm out. If someone could slide my shorts back across the table, please."
+    ]
+  },
+  "scenarios": []
+}

@@ -1,0 +1,223 @@
+{
+  "id": "JanetAfterDark",
+  "name": "Janet After Dark",
+  "brashness": 0,
+  "skill": "expert",
+  "bluff": 2,
+  "strategy": "counter",
+  "alternateStrategy": "cfr",
+  "switchRate": 30,
+  "verbosity": "chatty",
+  "lewdness": "bold",
+  "currency": "Money",
+  "portrait": "portrait.png",
+  "openingMedia": "1.png",
+  "intro": "There you are, cowboy. I locked the door.",
+  "wardrobe": [
+    {
+      "item": "blue overshirt",
+      "value": 100,
+      "line": "Off comes the shirt. Sweetie, my eyes are up here.",
+      "media": "2.png"
+    },
+    {
+      "item": "black tank top",
+      "value": 100,
+      "line": "Purple lace. Still think your screen’s too dark?",
+      "media": "3.png"
+    },
+    {
+      "item": "purple bra",
+      "value": 100,
+      "line": "The bra’s off. I never said I’d move the chair.",
+      "media": "4.png"
+    }
+  ],
+  "ending": [
+    {
+      "line": "Come a little closer. I owe you a kiss.",
+      "media": "5.png"
+    }
+  ],
+  "dialogue": {
+    "shuffle": [
+      "Hear that? I shuffle right by the mic.",
+      "I love how quiet you get when I deal."
+    ],
+    "pot": [
+      "Leave it there. We’ll play for the lot.",
+      "All that teasing and neither of us gets paid."
+    ],
+    "deal": [
+      "Deal me in, sweetie.",
+      "One hand on the mouse. Guess where the other is.",
+      "Your mic’s on. I heard that little sigh.",
+      "Let’s see what else you’ve got.",
+      "Don’t you dare turn that camera off."
+    ],
+    "bet": [
+      "Make it {0}, darling.",
+      "{0}. Let’s see if you bite.",
+      "I’ll put up {0}. You in?"
+    ],
+    "raise": [
+      "Another {0}. Eyes on the cards, cowboy.",
+      "Up {0}. I like that little gulp.",
+      "I’ll raise you {0}, cowboy."
+    ],
+    "call": [
+      "I’m calling. You licked your lips again.",
+      "Call. I want to see it.",
+      "Call. You’re cute when you bluff."
+    ],
+    "stay": [
+      "I’ll check. Go on, surprise me.",
+      "Check. I’m enjoying the view."
+    ],
+    "fold": [
+      "I fold. Wipe that grin off your face.",
+      "Damn. I was bluffing my ass off.",
+      "I fold. You’re getting good at this."
+    ],
+    "newCards": [
+      "I’ll take {0}. Make ’em pretty.",
+      "Slide {0} my way, darling."
+    ],
+    "holdCards": [
+      "These five can stay.",
+      "I like my hand right where it is."
+    ],
+    "reveal": [
+      "I’ve got {0}. Look up, cowboy.",
+      "{0}. How’s that for a little show?",
+      "Here, sweetie. That’s {0}."
+    ],
+    "win": [
+      "That blush looks good on you.",
+      "Mine. And you were so sure, too.",
+      "You glanced down before you raised. Easy money.",
+      "Oh, that felt good. Deal again.",
+      "You bit your lip. That’s your tell."
+    ],
+    "lose": [
+      "Damn. I thought I had you.",
+      "I like it when you make me squirm.",
+      "Nicely played, you gorgeous bastard.",
+      "You’re making it very hard to sit still.",
+      "Oh, you’ve been practicing."
+    ],
+    "oppFold": [
+      "Folding already? I just uncrossed my legs.",
+      "You folded? I had absolutely nothing.",
+      "Aw, cowboy. I wanted to see yours."
+    ],
+    "oppStrip": [
+      "Slowly, darling. I’m in full screen.",
+      "There. Now lean back a little.",
+      "Oh, I’m very glad I wore my glasses.",
+      "You’re worth more than {0} to me, sweetie.",
+      "Oh, fuck. Tilt the camera down a little."
+    ],
+    "tipsy": [
+      "I’m getting lipstick all over this glass.",
+      "I just told you that out loud, didn’t I?",
+      "That voice in my headphones gets me so wet.",
+      "A drink? Cheers, cowboy. I left a kiss on the rim for you.",
+      "Thanks, darling. One sip and I'm leaning into the microphone."
+    ],
+    "triumph": [
+      "Broke, naked, and still on the call. I like you.",
+      "You’re out, cowboy. Stay right there a minute."
+    ],
+    "out": [
+      "Oh, hell. Now there’s lipstick on my screen."
+    ],
+    "flirt": [
+      "Leave the camera right there, cowboy. Take your time.",
+      "Let me hear that fabric slide, sweetie. Turn your mic up."
+    ],
+    "mock": [
+      "I ought to charge admission, darling. You're paying to perform.",
+      "All that big talk, cowboy. Should I turn the volume up?"
+    ],
+    "aroused": [
+      "Oh, fuck. For once I'm glad this call's in high definition.",
+      "Don't move, darling. I want to remember that exact angle."
+    ],
+    "turnedOn": [
+      "That little gasp was me, cowboy. I forgot to mute the mic.",
+      "I'm wet, sweetie. Want me to say it closer to the mic?"
+    ],
+    "drunk": [
+      "Two drinks from you and I just tried to kiss the wrong window.",
+      "Another? Sweetie, these glasses are doing fuck-all for me now."
+    ],
+    "physical": [
+      "Oh, you're hard. And you said the picture was blurry.",
+      "Darling, I can see exactly what you think of me from here."
+    ],
+    "refuse": [
+      "Ask again when we've steamed up the camera, darling.",
+      "Later, cowboy. Get me a little hot under the collar first."
+    ]
+  },
+  "scenarios": [
+    {
+      "speaker": "",
+      "media": "",
+      "trigger": "bet",
+      "condition": "lastItem",
+      "line": "You’ve been dying to undo this clasp."
+    },
+    {
+      "speaker": "",
+      "media": "",
+      "trigger": "fold",
+      "condition": "lastItem",
+      "line": "You folded? I had a finger under the strap."
+    },
+    {
+      "speaker": "",
+      "media": "",
+      "trigger": "strip",
+      "condition": "lastItem",
+      "line": "Your turn, sweetheart. I’m down to lace."
+    },
+    {
+      "speaker": "",
+      "media": "",
+      "trigger": "call",
+      "condition": "tipsy",
+      "line": "I’d tell you my hand, but I’d rather whisper it."
+    },
+    {
+      "speaker": "",
+      "media": "",
+      "trigger": "bet",
+      "condition": "tipsy",
+      "line": "Say that again. Closer to the mic."
+    },
+    {
+      "speaker": "",
+      "media": "",
+      "trigger": "stay",
+      "condition": "inDebt",
+      "line": "Giving me time to cool off? Too late."
+    },
+    {
+      "speaker": "",
+      "media": "",
+      "trigger": "hold_cards",
+      "condition": "lastItem",
+      "line": "Keeping all five? My bra’s in trouble."
+    },
+    {
+      "speaker": "",
+      "media": "",
+      "trigger": "call",
+      "condition": "lastItem",
+      "line": "I want your fingers on this clasp, cowboy."
+    }
+  ],
+  "drinkPolicy": "always"
+}

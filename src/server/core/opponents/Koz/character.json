@@ -1,0 +1,147 @@
+{
+  "id": "Koz",
+  "name": "Koz",
+  "currency": "Money",
+  "brashness": 0,
+  "skill": "casual",
+  "bluff": 1,
+  "strategy": "mirror",
+  "alternateStrategy": "counter",
+  "switchRate": 35,
+  "verbosity": "quiet",
+  "lewdness": "playful",
+  "portrait": "portrait.png",
+  "openingMedia": "1.png",
+  "intro": "",
+  "wardrobe": [
+    {
+      "item": "leather top",
+      "value": 100,
+      "line": "I'm just lettin' ya think you're winning.",
+      "media": "2.png"
+    },
+    {
+      "item": "bracers",
+      "value": 100,
+      "line": "Now it's getting naughty. BARE ARMS!",
+      "media": "3.png"
+    },
+    {
+      "item": "shin guards",
+      "value": 100,
+      "line": "Now my shins are cold. I hope you're happy.",
+      "media": "4.png"
+    },
+    {
+      "item": "belted skirt",
+      "value": 100,
+      "line": "This is almost like losing. I hate losing.",
+      "media": "5.png"
+    },
+    {
+      "item": "briefs",
+      "value": 100,
+      "line": "Nothing left... This sucks!",
+      "media": "6.png"
+    }
+  ],
+  "ending": [
+    {
+      "line": "I guess there's only one thing left to do.",
+      "media": "7.png"
+    }
+  ],
+  "dialogue": {
+    "shuffle": [],
+    "pot": [
+      "I'm out."
+    ],
+    "deal": [
+      "Bring it on!"
+    ],
+    "bet": [
+      "I'm bettin' {0}!"
+    ],
+    "raise": [
+      "I'm puttin' in {0} more."
+    ],
+    "call": [
+      "Call!"
+    ],
+    "stay": [
+      "I'm staying."
+    ],
+    "fold": [
+      "Meh, I fold."
+    ],
+    "newCards": [
+      "Give me {0}."
+    ],
+    "holdCards": [
+      "Hrm... Nah..."
+    ],
+    "reveal": [
+      "I've got {0}"
+    ],
+    "win": [
+      "Your money is now my money!",
+      "Ooh yeah! Come to momma!",
+      "Hahaha! You suck!",
+      "I won. You lose. Alright!",
+      "WOOOOOO!"
+    ],
+    "lose": [
+      "Aw, no fair.",
+      "You'd better not be cheating.",
+      "Aw, dammit!",
+      "Again!",
+      "Gloat while you can, ya bastard."
+    ],
+    "oppFold": [
+      "What's the matter? Scared?"
+    ],
+    "oppStrip": [
+      "Show me something, loser!"
+    ],
+    "tipsy": [
+      "You're buyin'? Hell yeah, cheers!",
+      "A free drink! I could get used to beatin' ya."
+    ],
+    "triumph": [
+      "Oh gods, it's so tiny. I think we're done here."
+    ],
+    "out": [
+      "Ngh! Easy there..."
+    ],
+    "flirt": [
+      "Throw it over here, loser. C'mon, I can catch!",
+      "A little swagger, will ya? Make me whistle!"
+    ],
+    "mock": [
+      "Oh gods, ya almost looked like a winner in that!",
+      "Lemme guess. You're just lettin' me win."
+    ],
+    "aroused": [
+      "Whoa! Now that's what I call a prize!",
+      "Oh, hell yeah. Spin around for momma!"
+    ],
+    "turnedOn": [
+      "Aw, crap. You got me all hot and bothered.",
+      "Ngh. My knees just went a little funny."
+    ],
+    "drunk": [
+      "Two on you! Betcha I can still walk straight.",
+      "Another? Whoa. Somebody nail this table down."
+    ],
+    "physical": [
+      "Ha! Who told that little guy to stand up?",
+      "Hey, ya got a volunteer for the next round!"
+    ],
+    "refuse": [
+      "Nah, make me work up a thirst first!",
+      "Hold it, loser. Let's get a good fight goin' first!"
+    ]
+  },
+  "scenarios": [],
+  "drinkPolicy": "later"
+}

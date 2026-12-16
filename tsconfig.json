@@ -3,9 +3,7 @@
   "files": [],
   "references": [
     { "path": "./src/client" },
-    { "path": "./src/web" },
     { "path": "./src/shared" },
-    { "path": "./src/server" },
-    { "path": "./src/reddit" }
+    { "path": "./src/server" }
   ]
 }

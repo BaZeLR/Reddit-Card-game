@@ -1,0 +1,130 @@
+{
+  "id": "Lawra",
+  "name": "Lawra",
+  "currency": "Money",
+  "brashness": 0,
+  "skill": "regular",
+  "bluff": -2,
+  "strategy": "equity",
+  "alternateStrategy": "cfr",
+  "switchRate": 20,
+  "verbosity": "normal",
+  "lewdness": "playful",
+  "portrait": "rich/portrait.png",
+  "openingMedia": "rich/1.png",
+  "intro": "",
+  "wardrobe": [
+    {
+      "item": "belt",
+      "value": 100,
+      "line": "Oops, there goes my belt.",
+      "media": "rich/2.png"
+    },
+    {
+      "item": "top",
+      "value": 100,
+      "line": "Time for me to go topless!",
+      "media": "rich/3.png"
+    },
+    {
+      "item": "skirt",
+      "value": 100,
+      "line": "Looks like I'm taking off my last piece.",
+      "media": "rich/4.png"
+    }
+  ],
+  "ending": [],
+  "dialogue": {
+    "shuffle": [],
+    "pot": [
+      "The pot is still growing."
+    ],
+    "deal": [
+      "Let's shuffle!"
+    ],
+    "bet": [
+      "I'm going to bet {0}."
+    ],
+    "raise": [
+      "I'm raising you by {0}."
+    ],
+    "call": [
+      "Call!"
+    ],
+    "stay": [
+      "I'm staying."
+    ],
+    "fold": [
+      "Folding!"
+    ],
+    "newCards": [
+      "I'd like {0} cards."
+    ],
+    "holdCards": [
+      "My cards are fine as they are."
+    ],
+    "reveal": [
+      "I have {0}."
+    ],
+    "win": [
+      "My win!",
+      "Too bad, I thought I lost this one.",
+      "Try harder!",
+      "Next time, you might just win.",
+      "I don't know if my luck will hold out."
+    ],
+    "lose": [
+      "Oh, I lost!",
+      "Hehe, my loss.",
+      "Oh no!",
+      "The cards want me to strip, too.",
+      "I was going for a royal flush!"
+    ],
+    "oppFold": [
+      "Aw, alright."
+    ],
+    "oppStrip": [
+      "Looks like you're taking something off!"
+    ],
+    "tipsy": [
+      "Thanks! Here's to good company and an easy road!",
+      "A drink for me? Oh, that warms you up nicely."
+    ],
+    "triumph": [
+      "Try again sometime!"
+    ],
+    "out": [
+      "You've beaten me! I'll go and clean up our wagon."
+    ],
+    "flirt": [
+      "Shall I make room for that in the wagon?",
+      "Come sit a little nearer. I promise I'll behave. Mostly."
+    ],
+    "mock": [
+      "At this rate we'll have a whole wagonload of your things!",
+      "Oh, is that how you travel light?"
+    ],
+    "aroused": [
+      "I'd go a long way out of my way for a view like that!",
+      "Oh! I was going to fold that for you. I got distracted."
+    ],
+    "turnedOn": [
+      "You've got me fanning myself with my cards!",
+      "Oh dear. I'm getting all hot just watching you undress!"
+    ],
+    "drunk": [
+      "Another? Now I know what a loose wheel feels like!",
+      "Two drinks and the whole room's going over bumps with me."
+    ],
+    "physical": [
+      "Oh, my! Looks like you're ready to pitch camp already.",
+      "Hehe, I see somebody's enjoying the ride!"
+    ],
+    "refuse": [
+      "Let's wait till this game picks up speed!",
+      "Save it for when we get rolling. I'll be ready then."
+    ]
+  },
+  "scenarios": [],
+  "drinkPolicy": "always"
+}

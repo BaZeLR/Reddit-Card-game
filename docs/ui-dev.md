@@ -4,14 +4,14 @@ This document describes the current UI implementation as it exists today.
 It maps visual behavior and UI flow to the concrete files in the repo.
 
 Primary files:
-- `src/client/game.html` (screen structure)
+- `src/client/index.html` (screen structure)
 - `src/client/public/static/styles.css` (visual design + animations)
 - `src/client/public/static/app.js` (UI state and event wiring)
 
 ## Screens and layout
 
 ### 1) Age Gate
-File: `src/client/game.html`
+File: `src/client/index.html`
 - Section id: `#age-gate`
 - Purpose: age confirmation before entering the game flow.
 - Actions:
@@ -21,9 +21,10 @@ File: `src/client/game.html`
   - `#age-warning` uses `.notice` styling.
 
 ### 2) Opponent Select
-File: `src/client/game.html`
+File: `src/client/index.html`
 - Section id: `#opponent-select`
-- Opponent list container: `#opponent-grid`
+- The `#opponent-grid` picker shows up to nine choices in three rows of three.
+- **Previous** and **Next** keep the current selection and player name. Direct duel links and saved games open the page containing the selected table.
 - Start button: `#start-game` (disabled until a card is selected).
 - Selection:
   - Card class: `.opponent-card`
@@ -32,7 +33,7 @@ File: `src/client/game.html`
   - On selection, media window is updated with the opponent’s first media item.
 
 ### 3) Game Screen
-File: `src/client/game.html`
+File: `src/client/index.html`
 - Section id: `#game-area`
 - Top bar: `.topbar`
   - Stage: `#stage`
@@ -98,7 +99,7 @@ File: `styles.css`
 ## UI notifiers and messaging
 
 ### Status chip
-File: `game.html` + `app.js`
+File: `index.html` + `app.js`
 - `#status-chip` shows connection state:
   - "Not connected" on load
   - "Connected" if `/opponents` is reachable
@@ -163,9 +164,16 @@ File: `src/client/public/static/app.js`
 - Card back image: `/cards/backred.png`
 
 ### Opponent media
-- `src/client/public/opponents/Vicki/`
+- Local assets live under `src/client/public/opponents/`.
+- The roster uses same-origin paths. Builds restore shared media from the local Git checkout. See [Development checkout](../README.md#development-checkout) for the separate artwork.
+- After age confirmation the picker loads nine portraits at a time and prepares the deck and table in the background. Picking a table prepares the next image for the selected seat and one round clip. Data Saver disables speculative loading.
+- The local server caches common cards and table assets for five minutes. Editable art revalidates on reuse. Encrypted package media keeps its existing no-store policy.
+- `Vicki/`
   - `Vportrait.png`
   - `V_images/V1.png` through `V6.png`
+- `Becky/`
+  - `becky_portrate.png`
+  - `B_images/becky.mp4` + `becky_01.mp4` through `becky_04.mp4`
 
 ## Known UI constraints
 - Layout is fixed to 384px table width and 160px controls width.

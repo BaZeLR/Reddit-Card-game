@@ -1,0 +1,148 @@
+{
+  "id": "Patricia",
+  "name": "Patricia",
+  "currency": "Money",
+  "brashness": 0,
+  "skill": "regular",
+  "bluff": 1,
+  "strategy": "mirror",
+  "alternateStrategy": "cfr",
+  "switchRate": 35,
+  "verbosity": "normal",
+  "lewdness": "playful",
+  "portrait": "rich/portrait.png",
+  "openingMedia": "rich/1.png",
+  "intro": "",
+  "wardrobe": [
+    {
+      "item": "hooded jacket",
+      "value": 100,
+      "line": "Oh, this is a bit harder than I thought.",
+      "media": "rich/2.png"
+    },
+    {
+      "item": "turtleneck",
+      "value": 100,
+      "line": "Ha, it's getting a bit chilly, huh?",
+      "media": "rich/3.png"
+    },
+    {
+      "item": "ruffled skirt",
+      "value": 100,
+      "line": "K-keep your eyes on your cards, alright?",
+      "media": "rich/4.png"
+    },
+    {
+      "item": "tights",
+      "value": 100,
+      "line": "I-I'll get you back, you know...",
+      "media": "rich/5.png"
+    },
+    {
+      "item": "bra",
+      "value": 100,
+      "line": "... do... do I have to spread...?",
+      "media": "rich/6.png"
+    },
+    {
+      "item": "lace panties",
+      "value": 100,
+      "line": "... Y-you got me... Don't stare too much.",
+      "media": "rich/7.png"
+    }
+  ],
+  "ending": [],
+  "dialogue": {
+    "shuffle": [],
+    "pot": [
+      "No risk, no gain."
+    ],
+    "deal": [
+      "Let's go!"
+    ],
+    "bet": [
+      "What do you say to {0}?"
+    ],
+    "raise": [
+      "I'm feeling confident: {0}"
+    ],
+    "call": [
+      "Call!"
+    ],
+    "stay": [
+      "I'm staying."
+    ],
+    "fold": [
+      "No, forget it, I got nothing."
+    ],
+    "newCards": [
+      "Give me {0}."
+    ],
+    "holdCards": [
+      "I'm not gonna draw this time."
+    ],
+    "reveal": [
+      "I think I have {0}"
+    ],
+    "win": [
+      "Yay! Thank you!",
+      "Did you let me win?",
+      "I guess I'm improving.",
+      "Great! What a surprise.",
+      "That was intense!"
+    ],
+    "lose": [
+      "Aw, no fair.",
+      "Hey, I thought we were playing a friendly game?",
+      "This one doesn't count!",
+      "Again!",
+      "Next time will you let me win?"
+    ],
+    "oppFold": [
+      "Awww, you pussy."
+    ],
+    "oppStrip": [
+      "Heehee, now you gotta lose some more than money."
+    ],
+    "tipsy": [
+      "Oh, thank you! That's got a little bite to it.",
+      "You bought me one? Heehee, now I feel brave."
+    ],
+    "triumph": [
+      "Well, I've seen enough. You can go."
+    ],
+    "out": [
+      "..."
+    ],
+    "flirt": [
+      "Heehee, you can come a little closer if you like.",
+      "Can I watch this time? I mean... properly?"
+    ],
+    "mock": [
+      "Heehee, are you letting me win just so I'll look?",
+      "Aw, did you want me to pretend I didn't enjoy that?"
+    ],
+    "aroused": [
+      "Oh! I thought I'd be too shy to look. Apparently I'm not.",
+      "I-I know I said no staring. Can we start that rule later?"
+    ],
+    "turnedOn": [
+      "I'm blushing all the way down, aren't I?",
+      "Heehee... my heart's pounding. D-don't make me say why."
+    ],
+    "drunk": [
+      "Another one? Heehee, I'm starting to say everything I think.",
+      "Th-thanks. I just winked at you with both eyes, didn't I?"
+    ],
+    "physical": [
+      "Oh! I-I didn't realize you liked me quite that much.",
+      "Heehee, you can stop trying to hide it. I noticed."
+    ],
+    "refuse": [
+      "Heehee, ask me again when we're a little braver.",
+      "Maybe later? I want to see how daring you'll get first."
+    ]
+  },
+  "scenarios": [],
+  "drinkPolicy": "always"
+}

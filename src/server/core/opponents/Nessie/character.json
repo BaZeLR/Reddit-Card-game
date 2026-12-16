@@ -1,0 +1,342 @@
+{
+  "id": "Nessie",
+  "name": "Nessie",
+  "currency": "Money",
+  "brashness": 2,
+  "skill": "casual",
+  "bluff": 1,
+  "strategy": "counter",
+  "alternateStrategy": "mirror",
+  "switchRate": 40,
+  "verbosity": "chatty",
+  "lewdness": "playful",
+  "portrait": "portrait.png",
+  "openingMedia": "1.png",
+  "intro": "",
+  "wardrobe": [
+    {
+      "item": "shield",
+      "value": 100,
+      "line": "There goes my protection.",
+      "media": "2.png"
+    },
+    {
+      "item": "breastplate",
+      "value": 100,
+      "line": "Yknow they call 'em breastplates but they sure have trouble sittin' right on mine.",
+      "media": "3.png"
+    },
+    {
+      "item": "zip-up hoodie",
+      "value": 100,
+      "line": "Betcha thought I had something else on under that.",
+      "media": "4.png"
+    },
+    {
+      "item": "boots",
+      "value": 100,
+      "line": "Oops, forgot about these puppies. Can't have those on the bed.",
+      "media": "5.png"
+    },
+    {
+      "item": "pants",
+      "value": 100,
+      "line": "Well, at least I was wearing matching underwear today.",
+      "media": "6.png"
+    },
+    {
+      "item": "bra",
+      "value": 100,
+      "line": "Shoot. Is it cold in here or is it just me?",
+      "media": "7.png"
+    },
+    {
+      "item": "panties",
+      "value": 100,
+      "line": "Well you got everything off, but, uh, can I bribe you into a bonus round or two?",
+      "media": "8.png"
+    }
+  ],
+  "ending": [
+    {
+      "line": "Am I distracting you or anything? Cuz if I am, just tell me and I'll stop.",
+      "media": "9.png"
+    },
+    {
+      "line": "...",
+      "media": "10.png"
+    }
+  ],
+  "dialogue": {
+    "shuffle": [
+      "Ok, I'm gonna try shuffling. Wait. Shit. Uhhh, I'll pick those up.",
+      "This time I'm sure I'll get it. How hard can shuffling be? You just- with the- uhhhh, ok you do it."
+    ],
+    "pot": [
+      "Ok, pot stays.",
+      "That thing sure is getting big. Also the pot.",
+      "Winners don't do pot.",
+      "Let's just start over.",
+      "Okay! Take two.",
+      "Leave it all on the field.",
+      "So that stuff just stays for the next round, then, right?",
+      "It's in the pot? Awww. That's anticlimactic."
+    ],
+    "deal": [
+      "Could you shuffle? I'm terrible at it.",
+      "Shuffle, sugar.",
+      "Do me a favor and shuffle?",
+      "Shuffletime!",
+      "Cut the cards, babe.",
+      "If we had one of those auto-shuffling things this would be so much easier.",
+      "Da-da-da-daaaa, shuffleshuffleshuffle."
+    ],
+    "bet": [
+      "I'm bettin' {0}.",
+      "{0}. Bring it on.",
+      "Uhhh, I bet {0}.",
+      "Betting {0}. Pony up.",
+      "I bet {0}. Make it raaain.",
+      "{0} on the table.",
+      "{0} sounds about right.",
+      "For great justice! I bet {0}!",
+      "How much does Nessie have to spare? {0} is what Nessie has to spare.",
+      "I bet this {0} I skimmed off our retirement fund.",
+      "I bet {0}.",
+      "Droppin' mad stacks. I bet {0}.",
+      "Can you match {0}?",
+      "Do I bet {0}? You bet I do.",
+      "Now this {0} was gonna be lunch, so don't you take it."
+    ],
+    "raise": [
+      "Oh yeah? OH YEAH? Raise {0}.",
+      "Raise you {0}.",
+      "I shall raise that bet {0} moneydollars.",
+      "I raise {0}. Line in the sand.",
+      "Yer bluffin'. I raise {0}.",
+      "I raise {0}. Bring it!",
+      "Raise {0}. Ain't stoppin' till I clear your ass out.",
+      "Let's kick it up a notch. I'll raise you {0}.",
+      "Not when I shift into MAXIMUM OVERRAISE. {0}.",
+      "Away team, set raisers to {0}. Get it?",
+      "Hmm. Raise {0}.",
+      "I must throw more money at this problem until it goes away. Raise {0}.",
+      "Imma add {0}.",
+      "Imma toss in {0}.",
+      "I raise, uh, {0}.",
+      "Let's up the ante. Raise you {0}.",
+      "Could I raise my kidney? No? Okay, then how about... {0}."
+    ],
+    "call": [
+      "Oh yeah? Call.",
+      "Bring it, bitch! Call.",
+      "Drop 'em and spread 'em, hoss. Call.",
+      "I call! Glorious Final Battle!",
+      "Call.",
+      "Call. Let's see what you're made of.",
+      "Okay, I call. Show me what you're working with.",
+      "I call.",
+      "I call! Reveal all! And you shall fall! Y'all!",
+      "Let's see just what you're hidin' under there."
+    ],
+    "stay": [
+      "That's rich enough for my blood.",
+      "I'll let that stand.",
+      "I stay.",
+      "That pile of money is more than big enough, thank you very much.",
+      "Um, I raise... never mind. Stay.",
+      "This looks nice and comfy. Stay.",
+      "Stay.",
+      "I bet zero moneybucks.",
+      "I can just stay now, right? I don't have to bet?",
+      "Uhhh, I don't bet anything.",
+      "I ain't throwin any more money at this.",
+      "Stop the betting, I wanna get off.",
+      "You gonna bet anything? I don't think I'm betting anything.",
+      "The first national bank of Nessie is a little shaky. I stay."
+    ],
+    "fold": [
+      "Fuck! Shit! Fold.",
+      "Aww, Spirits. Ok, I fold.",
+      "Expeditious retreat! Fold!",
+      "I fold like a sad, sad envelope.",
+      "Ffffffffold.",
+      "Daddy always said pride comes before a fold.",
+      "Fold. I hope you're happy, butthead.",
+      "Aww man, these cards are terrible. I fold.",
+      "Uch! Fold. Shuffle better next time.",
+      "Crud! Fold.",
+      "Nuts! Fold.",
+      "Fold. Ugh.",
+      "Whoa, there, tiger. I fold.",
+      "I fold like a, um, like a folding chair. Shut up.",
+      "Crap. I just, uh, I fold.",
+      "Fucking frigid flippin' ffffold. Now give me better cards."
+    ],
+    "newCards": [
+      "Hit me with {0}.",
+      "I'll take {0}.",
+      "Cards cards cards. {0} of them.",
+      "Gimme {0}.",
+      "My hand's a lil anemic. Pass me {0}.",
+      "Need cards. Can you reach over and get me {0}?",
+      "I'm takin' {0} cards.",
+      "Pass me, uhhh, how about {0}.",
+      "I trade in {0}.",
+      "Away, {0} cards! You have no place in the utopian hand I am building.",
+      "{0} of these cards is trash. Gimme new ones.",
+      "I draw {0} and tap 3 islands to summon Prodigal Sorcerer.",
+      "Gimme {0}, and make em good this time.",
+      "Out with the old and in with {0} new."
+    ],
+    "holdCards": [
+      "I need no more cards to crush you. Bwa-ha-ha.",
+      "I won't take any cards this time.",
+      "No cards for me. I'm full.",
+      "Bah! I don't need your handouts.",
+      "Cards? What cards? Who said anything about cards?",
+      "I'll pass on those cards this time.",
+      "We don't need no stinkin' cards.",
+      "Give me two- wait! No! Forget I said anything. No cards.",
+      "I'll take... uh... hmmm. Wait, no because that's... okay, no cards for me. Ahem. Poker face."
+    ],
+    "reveal": [
+      "I think I have {0}.",
+      "Check it, {0}.",
+      "I bust out that {0}.",
+      "Okay, well, I've got {0}.",
+      "I had {0}.",
+      "Ummm, {0}.",
+      "You just activated my trap card! Go {0} eyes white dragon!",
+      "Yeah, I got {0}.",
+      "Does {0} beat that?",
+      "Ok see I got {0}.",
+      "That's, uh, that's {0}, right?",
+      "I was rocking {0} the whole time.",
+      "{0}.",
+      "How much is {0} worth?",
+      "This is {0}. There are many like it, but this one is mine.",
+      "I got {0}.",
+      "I flip hand-chan onto her back and reveal {0}. How lewd, hand-chan!"
+    ],
+    "win": [
+      "Victory! I shot the sheriff, motherfucker!",
+      "Score one for the deputy!",
+      "Thy cash is mine, villain!",
+      "I'll take that, thank you very much.",
+      "Came out on top of that one.",
+      "Ski-doosh.",
+      "Done and dusted.",
+      "Woooo!",
+      "Noice.",
+      "Yay! I win!",
+      "Holla holla get dolla!",
+      "I hope you're wearing nice underwear, sucker.",
+      "Gotcha.",
+      "Yeahhhhhh! Eat a dick!",
+      "I think I'm getting better at this!",
+      "Ha! You're gettin' beat by a girl."
+    ],
+    "lose": [
+      "Aww, shee-it. Dad gum. Tarnation. That's my Oren impression.",
+      "For someone who wants to see my ass you sure are kicking it a lot.",
+      "Well... whatever. Clothes are itchy anyway.",
+      "All part of my, uh, my cunning plan!",
+      "I meant to do that. False sense of security. Yeah.",
+      "Shit shit shit shit shit.",
+      "Look at my big man getting all professional on me.",
+      "Aw, crap on a stick.",
+      "Gettin' laid low by the patriarchy, again.",
+      "I have not yet begun to fight!",
+      "You win. Poop.",
+      "Let's just call that me paying you back for dinner last night.",
+      "Yeah, well, it's still your turn to do the dishes later.",
+      "Don't let it get to your head.",
+      "Ffffuuuucccckkkkk.",
+      "Can't we just, like, spar instead? Or fuck?",
+      "Do the clothes HAVE to come off? Cuz I could like, play guitar for you or something.",
+      "Hell yeah, I won! Oops, wait. Shit. You did.",
+      "I ain't made of money here.",
+      "If this was putting-your-clothes-on poker, I'd be wearing a wardrobe.",
+      "No one puts Baby in the corner. Except now. Baby is firmly in the corner.",
+      "Crud.",
+      "Ugh, that hand was worse than the ones Brom draws.",
+      "You win! I submit! Oh woe!",
+      "Crums, and furthermore shoot, and furthermore Fucking shitting fuck.",
+      "Maaan, and I thought I was getting good at this shit."
+    ],
+    "oppFold": [
+      "Ha! Pussy.",
+      "Woooo! Score one for Squires!",
+      "Is that your tail tucked between yer legs or are you just having a good time?",
+      "Awww, come on. It was just getting good.",
+      "Boo this fold.",
+      "What's the matter? Too badass for ya?",
+      "Ha! You're folding like a... a, uh, one of those folding tables! Which folds!",
+      "Drop the cards and walk away, small son.",
+      "What's the matter, little boy? Put your dukes up.",
+      "Scaredy-cat.",
+      "Man, and I was psyched to play this hand too.",
+      "Boom, sucka! That's called MIND GAMES."
+    ],
+    "oppStrip": [
+      "Ha! This girl is on fire!",
+      "Gonna see me some dick, mark my words.",
+      "Heee. Now turn around and touch your toes.",
+      "Woo! Take it off, bitch!",
+      "Victory! Ave Nessie!",
+      "What's wrong? Are you distracted by something?",
+      "*Humming stripper music under breath*",
+      "Surrender the booty.",
+      "Boosh! Dominated!",
+      "Need some help with that?",
+      "Render unto Nessie what is Nessie's."
+    ],
+    "tipsy": [
+      "Well, ain't you sweet! Down the hatch!",
+      "A drink? Here's to bad ideas and excellent company!"
+    ],
+    "triumph": [
+      "Now do a little twirl, bitch.",
+      "Ha! You look so doofy right now.",
+      "Fuck Yes! Turn in your badge, sucker!",
+      "Rematch after dinner? You're cooking, by the way.",
+      "Ain't nobody brings that shit into Nessie's house!",
+      "What do you say next time we just skip the cards?",
+      "If it's any consolation I'll still be naked later. You just won't see."
+    ],
+    "out": [
+      "Fuck this card game. Come warm me up, lover boy."
+    ],
+    "flirt": [
+      "Give us a little shimmy on the way outta that, lover boy.",
+      "Need help? I've got two good hands and a terrible reputation."
+    ],
+    "mock": [
+      "Whoo! You got a permit to lose your shit that fast?",
+      "Ha! All that money just to get undressed in front of me?"
+    ],
+    "aroused": [
+      "Well, hellooo. Can I get that last bit again in slow motion?",
+      "Hot damn. Somebody tip that man!"
+    ],
+    "turnedOn": [
+      "Aw, shit. Now I'm the one squirming in my seat.",
+      "You got me horny as hell, and I'm tryin' to count here."
+    ],
+    "drunk": [
+      "Round two! I'm gonna be real good at poker in about a minute.",
+      "Thanks, lover boy. My tongue's got a hell of a head start on me."
+    ],
+    "physical": [
+      "Howdy there! Didn't see you standin' up, little fella.",
+      "Hot damn, lover boy. Salutin' me already?"
+    ],
+    "refuse": [
+      "Hold your horses, lover boy. Give me somethin' to toast first!",
+      "Later. I wanna see some action before I hit the sauce."
+    ]
+  },
+  "scenarios": [],
+  "drinkPolicy": "always"
+}

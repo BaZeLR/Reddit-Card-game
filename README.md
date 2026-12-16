@@ -2,6 +2,8 @@
 
 A complete 5-card draw poker game with strip poker mechanics, built for Reddit using Devvit.
 
+**Playing Poker Lounge?** [See what's new on Windows and Reddit](CHANGELOG.md). The rest of this README covers project setup and development.
+
 ## 🎮 Features
 
 - **Full Poker Logic**: 5-card draw poker with betting rounds, drawing phase, and showdown
@@ -15,17 +17,26 @@ A complete 5-card draw poker game with strip poker mechanics, built for Reddit u
 
 ### Development checkout
 
-The public development branch contains the code, character profiles, tests and licensed fonts. Keep the separately supplied media in its original layout. For a fresh checkout, restore the following from the matching development workspace before building or testing the full roster.
+Clone the development branch from GitHub. The checkout supplies the shared artwork, deck, audio, clips, fonts, opening emblem and Windows icon. Keep a single checkout for the code and its matching assets.
 
-- `src/client/public/opponents/` contains each table's artwork and clips. Merge the complete folder with the two original opponents already in Git. The three Neumono seats share one folder.
-- `src/client/desktop/kitten.png` is the opening and Reddit preview emblem.
-- `tools/windows/PokerLounge.ico` is the Windows application icon.
+```sh
+git clone --branch 2026-01-30-eo0u --single-branch https://github.com/BaZeLR/Reddit-Card-game.git
+cd Reddit-Card-game
+npm ci
+npm run build
+```
 
-After restoring media, run `npm ci`, `npm run type-check`, `npm run lint`, `npx vitest run tests` and `npm run build`. The Windows distribution archives are runtime assets. A source build uses the original media paths above.
+Use `git pull --ff-only` in that checkout to get a newer revision. Before the client build, `npm run assets:sync` restores missing tracked media from the downloaded Git index, leaving edits and staged deletions alone. A source ZIP lacks the Git index and cannot restore missing files. Gameplay uses the files served by the game host and requires no GitHub connection.
+
+The public checkout builds a preview. The additional opponent artwork is supplied separately. Merge that artwork into `src/client/public/opponents/` using the original filenames and folders. Preserve Becky and Vicki's existing files. All three Neumono seats share the Neumono folder. New media in this directory is ignored by Git. A missing scene falls back to the seat portrait and then to the card back.
+
+Use `npm run assets:check` to list any missing files before testing the full roster. The Windows package and deploy scripts require the full set. Run `npm run type-check`, `npm run lint`, `npx vitest run tests` and `npm run build` after adding the art. Keep saves, private artwork and distributable archives out of Git.
 
 ### Poker Lounge desktop on Windows
 
-For the packaged release, extract [Poker-Lounge-Windows-x64.zip](dist/Poker-Lounge-Windows-x64.zip) and open **Poker Lounge.exe** in the extracted **Poker Lounge** folder. Press **Esc** to skip the opening credits or choose **Replay intro** on the age screen to hear the soundtrack. Click **Aa** at the table to cycle through dialogue fonts.
+For the packaged release, extract [Poker-Lounge-v0.3.2-Windows-x64.zip](dist/Poker-Lounge-v0.3.2-Windows-x64.zip) and open **Poker Lounge.exe** in **Poker Lounge v0.3.2**. Keep each version in its own folder. Press **Esc** to skip the opening credits or choose **Replay intro** on the age screen to hear the soundtrack. Click **Aa** at the table to cycle through dialogue fonts.
+
+On **Choose a Table**, use **Quit game** to save your name and exit. Results are saved after each settled hand. The record belongs to the Windows account and is separate from the manually saved match. See the [Windows release notes](CHANGELOG.md#windows-v031).
 
 The local development build lives in [dist/desktop](dist/desktop/Poker%20Lounge.exe). Keep the adjacent `game` folder with the executable. Both builds include the local Node runtime and use Windows WebView2. Players do not need Rust, npm or a separate Node installation.
 
@@ -40,12 +51,17 @@ Use 64-bit Windows, Node.js 20+, WebView2, MSVC C++ Build Tools, the Windows SDK
 | `npm ci` | Installs the locked dependencies on a fresh checkout, including Phaser and the Tauri CLI. |
 | `npm run desktop` | Builds and launches a Tauri development window. Restart it after editing the game. |
 | `npm run build:desktop` | Rebuilds the portable Windows folder in `dist/desktop`. Close the app first. |
-| `npm run package:desktop` | Builds [Poker-Lounge-Windows-x64.zip](dist/Poker-Lounge-Windows-x64.zip) from source with encrypted media. |
+| `npm run package:desktop` | Builds a versioned ZIP in `dist` with encrypted media. |
+| `npm run notes` | Exports a separate, shareable text file per platform and version to `dist/release-notes`. |
 | `npm run local` | Serves the shared game in a browser for web development. |
 
 ### Sharing the Windows game
 
-Share the ZIP from `npm run package:desktop`. Extract it completely, then open **Poker Lounge.exe** inside **Poker Lounge**. Keep the executable and its `game` folder together. Close both the table and the character builder to exit. The recipient needs Windows x64 and WebView2.
+Share the ZIP from `npm run package:desktop`. Extract it completely, then open **Poker Lounge.exe** inside the versioned folder. Keep the executable and its `game` folder together. Choose **Quit game** on the table selection screen to close both windows. The recipient needs Windows x64 and WebView2.
+
+Set the desktop release number in [Cargo.toml](src-tauri/Cargo.toml) and update the matching package entry in the Cargo lockfile before packaging. The Windows file metadata, title bars, readme and ZIP name use that version. Reddit has separate Devvit version numbers.
+
+Keep the [player changelog](CHANGELOG.md) focused on changes players can experience. Use a heading such as `## Windows v0.3.2` or `## Reddit v0.0.39` for each release. Place newer entries first. Windows packages include the exact matching entry as `What's new.txt`. Keep development notes, tests and unpublished changes out of this file.
 
 This command builds in a separate temporary directory. It leaves `dist/desktop` and your editable art in `src/client/public` alone. It includes the built-in roster and excludes saves, logs and player-created characters.
 
@@ -67,7 +83,7 @@ Choose **Janet** for the original illustrations and dialogue. **Janet After Dark
 
 ### Add your own opponent
 
-On **Choose a Table**, click **＋ Add opponent → Open Character Builder**. The [illustration and dialogue guide](docs/character-builder.md) walks through the fields and file locations. In the Windows app, right-click the tray chip and choose **Open characters folder** to find your creations.
+On **Choose a Table**, click **＋ Add opponent → Open Character Builder**. The [illustration and dialogue guide](docs/character-builder.md) walks through the fields and file locations. The builder shows the art folder for each character. The older **Start.exe** browser launcher also has an **Open characters folder** command on its tray chip.
 
 ### Development prerequisites
 - Node.js 20+
@@ -132,7 +148,7 @@ After an app ownership transfer, check the owner ID with `npx devvit view poker-
 - **Betting Rounds**: First round betting, draw phase, second round betting
 - **Hand Evaluation**: Full poker hand ranking (Royal Flush → High Card)
 - **AI strategy** uses each character’s betting style and current hand.
-- **Debt System**: Go into debt and strip clothes to continue playing
+- **Wallet and wardrobe** show cash and priced items for every seat under **Settings → Player inventory**.
 
 ### Strip Poker
 - **Individual stages** follow the chosen character’s wardrobe and ending scenes.
@@ -183,7 +199,7 @@ tools/character-builder/ # Character editor and template
 3. **Draw Phase**: Discard and draw new cards
 4. **Second Betting**: Final betting round
 5. **Showdown**. Reveal active hands and split the pot on exact ties.
-6. **Settlement**. Apply the payout, recalculate the items backing each debt and eliminate seats with exhausted credit.
+6. **Settlement** awards the pot, automatically buys back affordable items in reverse order and checks for elimination when both the wallet and wardrobe are empty.
 
 ## 🎨 Customization
 

@@ -3,6 +3,13 @@
   "name": "Rokoa",
   "currency": "ZenY",
   "brashness": 3,
+  "skill": "expert",
+  "bluff": 1,
+  "strategy": "equity",
+  "alternateStrategy": "counter",
+  "switchRate": 40,
+  "verbosity": "chatty",
+  "lewdness": "bold",
   "portrait": "rich/portrait.png",
   "openingMedia": "rich/p2-1.png",
   "intro": "",
@@ -149,13 +156,45 @@
       "Go on.",
       "Toss something."
     ],
-    "tipsy": [],
+    "tipsy": [
+      "You're buying, Polo? Hell, I'll drink to that.",
+      "Thanks, Polo. Burns like hell. I like it."
+    ],
     "triumph": [
       "Been waiting a damn long time for this!"
     ],
     "out": [
       "Been waiting a long damn time for this!"
+    ],
+    "flirt": [
+      "Throw it at me, Polo. Bet I can catch it in my teeth.",
+      "Get over here, Polo. I want a front row seat for this."
+    ],
+    "mock": [
+      "All that scowling, Polo, and the clothes come off just the same.",
+      "You know, Polo, you could've saved yourself a shitload of money."
+    ],
+    "aroused": [
+      "Fuck, Polo. Do that again. Put it back on if you have to.",
+      "I love this part. You get pissy and I get a hell of a view."
+    ],
+    "turnedOn": [
+      "Damn it, Polo, you're making me wet. Happy now?",
+      "I'm horny enough to climb over this table, Polo. Keep going."
+    ],
+    "drunk": [
+      "Two drinks and I wanna fight you, Polo. Or kiss you. Coin toss.",
+      "Another one, Polo? Shit, now I can hear how loud I'm talking."
+    ],
+    "physical": [
+      "Toss it my way, Polo. I want a damn souvenir.",
+      "There it goes, Polo. I could watch you do that all night."
+    ],
+    "refuse": [
+      "Later, Polo. Make me break a damn sweat first.",
+      "Save it. This game's barely started to get good."
     ]
   },
-  "scenarios": []
+  "scenarios": [],
+  "drinkPolicy": "always"
 }

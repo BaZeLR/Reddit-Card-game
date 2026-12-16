@@ -3,6 +3,14 @@ import { Character } from '../../StandardCharacter';
 export class Opponent extends Character {
   override name = 'Victoria';
   override brashness = -1;
+  override skill: Character['skill'] = 'regular';
+  override bluff = -1;
+  override strategy: Character['strategy'] = 'cfr';
+  override alternateStrategy: Character['alternateStrategy'] = 'equity';
+  override switchRate = 25;
+  override verbosity: Character['verbosity'] = 'chatty';
+  override lewdness: Character['lewdness'] = 'playful';
+  override drinkPolicy: Character['drinkPolicy'] = 'later';
   override images = 'V.dat';
   override portrait = 'Vportrait.png';
   override media = [
@@ -112,7 +120,37 @@ export class Opponent extends Character {
     "Ooh... I love that little rush you get from winning.",
     'Sweet! Your money is totally mine.',
   ];
+  override flirtMessages = [
+    "Uhm, could you do that a tiny bit slower? Like, a lot slower?",
+    "Toss it over here! I'll even let you come get it later.",
+  ];
+  override mockMessages = [
+    "Hehe, is that how you usually pay for a night out?",
+    "Okay, be honest. Did you practice losing like that in a mirror?",
+  ];
+  override arousedMessages = [
+    "Oh, wow. I was gonna say something really clever, too.",
+    "I love how you thought I'd be looking at my cards right now.",
+  ];
+  override turnedOnMessages = [
+    "Uhm, wow. I'm actually getting turned on watching you do that.",
+    "Okay, you got me. I'm squeezing my knees together over here.",
+  ];
+  override drunkMessages = [
+    "Two drinks on you and I'm flirting out loud. Awesome.",
+    "Another one? Hehe, okay, but you're doing the math from now on.",
+  ];
+  override physicalMessages = [
+    "Oh my god, is that for me? Hehe, I kinda want to take a bow.",
+    "So, uhm... I guess I can skip asking if you're having fun?",
+  ];
+  override refuseMessages = [
+    "Uhm, let's wait till things get a little crazy, okay?",
+    "Hehe, later! I wanna see how bold you are while I'm sober.",
+  ];
   override tipsyMessages = [
+    "You're buying me a drink? Hehe, okay, I feel a little spoiled.",
+    "Thanks! Wow, that goes straight to my head. Is my face pink?",
     "Whew... okay, you are kind of distracting right now.",
     "If you keep buying drinks, I'm not sure I'll stay focused on the cards.",
     "Mmm. You're making this game feel a little warmer than it should.",

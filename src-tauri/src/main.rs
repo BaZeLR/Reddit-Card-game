@@ -58,11 +58,30 @@ fn main() {
             let url = tauri::Url::parse(&format!("http://127.0.0.1:{port}/"))?;
             let origin = url.origin();
             let handle = app.handle().clone();
+            let main_origin = origin.clone();
+            let quit = handle.clone();
             WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
-                .title("Poker Lounge")
+                .title(concat!("Poker Lounge v", env!("CARGO_PKG_VERSION")))
                 .inner_size(1280.0, 800.0)
                 .center()
                 .prevent_overflow()
+                // Only this WebView has a Quit action. There is no HTTP shutdown route.
+                .initialization_script("window.quitPokerLounge = () => location.assign('/__quit');")
+                .on_navigation(move |next| {
+                    if next.origin() != main_origin || next.path() != "/__quit" {
+                        return true;
+                    }
+                    if next.query() != Some("both") && quit.get_webview_window("builder").is_some() {
+                        if let Some(main) = quit.get_webview_window("main") {
+                            let _ = main.eval(
+                                "setTimeout(() => { if (confirm('Quit both windows? Unsaved changes in Character Builder will be lost.')) location.assign('/__quit?both'); }, 0)"
+                            );
+                        }
+                    } else {
+                        quit.exit(0);
+                    }
+                    false
+                })
                 .on_new_window(move |url, features| {
                     if url.origin() != origin || url.path() != "/builder/" {
                         return NewWindowResponse::Deny;
@@ -77,7 +96,7 @@ fn main() {
                         &handle, "builder", WebviewUrl::External("about:blank".parse().unwrap()),
                     )
                     .window_features(features)
-                    .title("Character Builder · Poker Lounge")
+                    .title(concat!("Character Builder · Poker Lounge v", env!("CARGO_PKG_VERSION")))
                     .inner_size(1120.0, 800.0)
                     .prevent_overflow()
                     .build();

@@ -8,27 +8,48 @@ For example, give your opponent the ID `RiverGuest`. Under **Profile → Media**
 
 | Version | Art folder | Profile and dialogue |
 | --- | --- | --- |
-| Windows app | `%LOCALAPPDATA%\Poker Lounge\Characters\RiverGuest\art\` | `%LOCALAPPDATA%\Poker Lounge\Characters\RiverGuest\character.json` |
+| Poker Lounge.exe | `%LOCALAPPDATA%\poker.lounge.desktop\Characters\RiverGuest\art\` | `%LOCALAPPDATA%\poker.lounge.desktop\Characters\RiverGuest\character.json` |
+| Older Start.exe browser launcher | `%LOCALAPPDATA%\Poker Lounge\Characters\RiverGuest\art\` | `%LOCALAPPDATA%\Poker Lounge\Characters\RiverGuest\character.json` |
 | Development project | `src/client/public/opponents/RiverGuest/` | `src/server/core/opponents/RiverGuest/character.json` |
 
 Enter `portrait.png` for the portrait and `opening.png` for the first scene. In **Wardrobe**, you could give a scarf a value of 75, the line “There goes my lucky scarf!” and the file `scenes/02.png`. In **Dialogue → Bet**, enter `Make it {0}.` and `I’ll put in {0}.` on separate lines. The game picks one and fills in the amount.
 
-Click **Create character** to write the profile and create the art folder. Copy the files into it, putting `02.png` inside a subfolder named `scenes`. In Windows, right-click the poker chip in the tray and choose **Open characters folder**. The entire `RiverGuest` folder stays on your PC across app updates. Copy it as a unit to back it up.
+Click **Create character** to write the profile and create the art folder. Paste the art folder path from **Profile** into File Explorer. Copy the files into it, putting `02.png` inside a subfolder named `scenes`. The entire `RiverGuest` folder stays on your PC across app updates. Copy it as a unit to back it up.
 
 Return to the game tab. The picker selects your opponent and waits for **Start**. If you copied files later, choose **＋ Add opponent → Refresh tables**. Restart the app after editing a profile by hand.
 
 ## Make a character
 
 1. Start blank or choose **Open character** to inspect an existing opponent. You can preview referenced images and videos and edit a copy. A copy needs a new ID and display name.
-2. In **Profile**, enter the table name and a stable ID, such as `RiverGuest`. The ID starts with an uppercase letter and uses letters and digits only. Set the betting style, currency, optional first-hand greeting, portrait and opening scene. The original Python sample recommends brashness between −3 and +3. The editor accepts −5 to +5.
+2. In **Profile**, enter the table name and a stable ID, such as `RiverGuest`. The ID starts with an uppercase letter and uses letters and digits only. Set the betting style, currency, optional first-hand greeting, portrait and opening scene.
+   - **Brashness** controls how boldly the opponent bets. The original Python sample recommends −3 to +3. The editor accepts −5 to +5.
+   - **Playing skill** sets the difficulty. Choose Casual, Regular or Expert. A cautious opponent can still be an expert.
+   - **Bluff frequency** adjusts how often the opponent bluffs for their betting style. Use −2 for fewer bluffs, 0 for the usual frequency or +2 for more. Older profiles without `skill` and `bluff` default to `"regular"` and `0`.
+   - **Betting strategy** sets a primary tactic and an alternate. At the start of each hand the bot chooses once and keeps that tactic for the hand. Set the alternate chance to **0%** to lock the primary tactic or **100%** to always use the alternate.
+   - **Talkativeness** guides the length of optional table talk. Set `verbosity` to `"quiet"`, `"normal"` (default) or `"chatty"`.
+   - **Lewdness** guides how directly they tease you. Choose **Reserved**, **Playful** or **Bold**. A quiet opponent can be bold and a chatty one can be reserved.
+   - **When offered a drink** lets the character accept, wait for excitement, decline every time or ask for something the bar doesn’t have. Older characters without a preference accept drinks.
 3. In **Wardrobe**, list items in removal order. Each has its own value, optional line and optional image or MP4. Use the arrows to move the whole row. Add any additional ending scenes below the items. They add no credit.
-4. In **Dialogue**, enter one alternative per line. Leave a pool empty for silence. The preview substitutes example values. The normal action still happens if the character has no line.
+4. In **Dialogue**, enter one alternative per line. Under **Teasing and drinks**, write only the reactions that fit your character. Select a field to preview its lines. Use **Next line** to cycle through alternatives. The game can still play out an action without a spoken line.
 5. In **Scenarios**, add optional reactions in priority order. A character with no special events uses ordinary table dialogue.
 6. **Save draft** downloads a JSON file. **Import JSON** reopens a draft. **Create character** writes a new profile and registers it. The editor refuses to overwrite an existing ID or name. To revise a registered profile in place, edit its `character.json` in VS Code and keep the ID stable.
 7. Put the actual media files in the art folder shown under **Profile**. Use relative names such as `portrait.png` or `scenes/02.mp4`. The editor stores filenames. Copying a draft leaves the original files where they are. A blank stage keeps the preceding visual. A blank opening uses the portrait, then the card back if needed.
 8. Characters created from the in-game button are available immediately. To work on source profiles separately, run `npm run character:builder` and open [the local editor](http://127.0.0.1:3031/). After using the separate editor or CLI, save any hand and restart the development server with `npm run local`. A new build includes the project profiles.
 
 A [blank JSON template](../tools/character-builder/template.json) is available for text editing. Import a completed draft from the command line with `npm run character:builder -- "path/to/draft.json"`.
+
+## Choosing a betting strategy
+
+| Builder choice | How it plays |
+| --- | --- |
+| Mixed play | Varies the way the character plays similar hands, making them harder to read. |
+| Equity | Weighs the chance of winning against the cost of calling. |
+| Mirror | Picks up on your betting habits and starts to imitate them. |
+| Counter | Looks for opportunities to take advantage of your habits. |
+
+For a cautious opponent who occasionally turns the tables on you, try **Equity** as the primary style and **Counter** as the alternate. The slider sets the chance for each new hand. A character can play several hands in a row in the same style.
+
+Mirror and Counter need a little time to get a feel for your play. Saving and loading keeps what the character has noticed about you. Starting a new match resets it.
 
 ## Dialogue and events
 
@@ -40,10 +61,16 @@ A [blank JSON template](../tools/character-builder/template.json) is available f
 | Revealing | `reveal` | `{0}` includes the article, `{1}` gives the bare hand name. |
 | Hand outcome | `win`, `lose`, `oppFold`, `pot` | The pot line is reserved for no winner. |
 | Other player removes an item | `oppStrip` | `{0}` is the item value, `{1}` the currency. |
-| Drinks | `tipsy` | The temporary change to brashness clears next hand. |
+| You lose clothing | `flirt`, `mock`, `aroused` | Flirt, make fun of your loss or tell you they like what they see. Use the same item value and currency as above. |
+| You show arousal | `physical` | The opponent comments on your visible reaction. |
+| Your opponent feels aroused | `turnedOn` | The opponent tells you how they feel in their own words. |
+| They accept a drink | `tipsy`, `drunk` | Write a response to their first drink and another for later drinks. If you leave the second field blank, the first still works. |
+| They decline a drink | `refuse` | Match the line to the preference under **Profile**. A picky character can name the drink they wanted instead. |
 | Match outcome | `out`, `triumph` | The defeated character's farewell follows the ending scenes. The victor uses a separate pool. |
 
-A scenario watches another player's bet, call, check, fold, draw, decision to keep cards, reveal, item removal or win. Optionally match the other player's exact display name. Conditions refer to the reacting character. Put specific rules above an unconditional rule. The first match replaces the standard reaction and can display media for that line.
+Older drafts open with the new reaction fields blank. Their existing lines stay in place.
+
+A scenario watches another player's bet, call, check, fold, draw, decision to keep cards, reveal, item removal or win. Optionally match the other player's exact display name. Conditions refer to the reacting character. Put specific rules above an unconditional rule. The first match replaces the standard reaction, including teasing, and can display media for that line.
 
 For example, add a **Folds** rule with **One item left**. Give it a reaction and a media filename. On a fold with one unpledged item remaining the character uses that reaction. Other folds still use the ordinary fold responses.
 
@@ -51,7 +78,7 @@ For example, add a **Folds** rule with **One item left**. Give it a reaction and
 
 These profiles use the illustrations and lines from the matching `opponents/` folders in `Documents/py-poker/pokergame1-71.rar`. The player retains six items. Each opponent's wardrobe follows the visible changes in the artwork. Each item backs 100 units of credit.
 
-| Profile | Currency | Items | Scenes | Dialogue entries |
+| Profile | Currency | Items | Scenes | Original dialogue entries |
 | --- | --- | ---: | ---: | ---: |
 | [Janet](../src/server/core/opponents/Janet/character.json) | Money | 3 | 4 | 28 |
 | [Patricia](../src/server/core/opponents/Patricia/character.json) | Money | 6 | 7 | 30 |

@@ -17,6 +17,7 @@ import {
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { playerNotes } from '../release-notes.mjs';
 
 if (process.platform !== 'win32' || process.arch !== 'x64') {
   throw new Error('Build Poker Lounge using 64-bit Node.js on Windows.');
@@ -149,9 +150,18 @@ function packageGame(dir) {
 }
 
 async function packageDesktop(temp) {
+  // Cargo owns the desktop release number, including the Windows version resource.
+  const metadata = JSON.parse(
+    execFileSync('cargo', ['metadata', '--locked', '--no-deps', '--format-version', '1'], {
+      cwd: path.join(root, 'src-tauri'),
+      encoding: 'utf8',
+      windowsHide: true,
+    })
+  );
+  const { version } = metadata.packages.find((pkg) => pkg.name === 'poker-lounge');
   const key = randomBytes(32);
-  const folder = path.join(temp, 'Poker Lounge');
-  const zip = 'Poker-Lounge-Windows-x64.zip';
+  const folder = path.join(temp, 'Poker Lounge v' + version);
+  const zip = 'Poker-Lounge-v' + version + '-Windows-x64.zip';
   // Build just the host. Stage this release separately so a running desktop stays untouched.
   const config = { build: { beforeBuildCommand: null }, bundle: { resources: [] } };
   execFileSync(
@@ -177,10 +187,14 @@ async function packageDesktop(temp) {
     path.join(root, 'src-tauri/target/release/poker-lounge.exe'),
     path.join(folder, 'Poker Lounge.exe')
   );
-  copyFileSync(path.join(tools, 'Read me.txt'), path.join(folder, 'Read me.txt'));
+  const guide = readFileSync(path.join(tools, 'Read me.txt'), 'utf8');
+  writeFileSync(path.join(folder, 'Read me.txt'), guide.replace('{version}', version));
+  const notes = playerNotes().get('Windows v' + version);
+  if (notes) writeFileSync(path.join(folder, "What's new.txt"), notes);
+  else console.warn('No Windows release notes for v' + version + ' in CHANGELOG.md');
   execFileSync(
     path.join(process.env.SystemRoot, 'System32/tar.exe'),
-    ['-acf', zip, 'Poker Lounge'],
+    ['-acf', zip, path.basename(folder)],
     {
       cwd: temp,
       stdio: 'inherit',

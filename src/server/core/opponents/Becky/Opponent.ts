@@ -3,6 +3,14 @@ import { Character } from '../../StandardCharacter';
 export class Opponent extends Character {
   override name = 'Becky';
   override brashness = 2;
+  override skill: Character['skill'] = 'regular';
+  override bluff = 2;
+  override strategy: Character['strategy'] = 'counter';
+  override alternateStrategy: Character['alternateStrategy'] = 'cfr';
+  override switchRate = 35;
+  override verbosity: Character['verbosity'] = 'normal';
+  override lewdness: Character['lewdness'] = 'bold';
+  override drinkPolicy: Character['drinkPolicy'] = 'always';
   override images = 'B.dat';
   override portrait = 'becky_portrate.png';
   override media = [
@@ -81,7 +89,37 @@ export class Opponent extends Character {
     'Easy money.',
     'I knew you would call. You always do.',
   ];
+  override flirtMessages = [
+    "Leave it there. I like knowing I did that.",
+    "If you want me to stare, you're going about it exactly right.",
+  ];
+  override mockMessages = [
+    "You know you can just take it off for free, right?",
+    "Was losing that part of the bluff too?",
+  ];
+  override arousedMessages = [
+    "Oh, damn. I was going to make fun of you. Give me a minute.",
+    "I like the view. I like you catching me looking even more.",
+  ];
+  override turnedOnMessages = [
+    "I'm turned on. There, you finally got an honest answer.",
+    "You getting undressed gets me wet. Go ahead, gloat.",
+  ];
+  override drunkMessages = [
+    "Two drinks in and I think every lousy idea I have is brilliant.",
+    "Another one? Hell, I might even tell you when I'm bluffing.",
+  ];
+  override physicalMessages = [
+    "Still going to bluff about how badly you want me?",
+    "You're hard already. And here I was wondering if I was your type.",
+  ];
+  override refuseMessages = [
+    "Buy me one when this game gets interesting.",
+    "Too early. Make me sweat over a bet first.",
+  ];
   override tipsyMessages = [
+    "Buying me a drink? Cute. It's working a little.",
+    "Thanks. One sip and I've already got a bet in mind.",
     "You're making me bolder than usual.",
     "Careful... I bluff better when I'm buzzed.",
   ];

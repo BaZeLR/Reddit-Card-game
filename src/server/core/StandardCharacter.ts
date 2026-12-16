@@ -1,23 +1,13 @@
 import { Hand, Message, aan } from './basicUtils';
+import { decide, discards, type Skill, type Strategy } from './botStrategy';
+import type { BettingRead } from './bettingHistory';
+
+export const DEFAULT_ITEM_VALUE = 100;
 
 function randInt(min: number, max: number): number {
   const low = Math.min(min, max);
   const high = Math.max(min, max);
   return Math.floor(Math.random() * (high - low + 1)) + low;
-}
-
-function pyRound(value: number): number {
-  if (!Number.isFinite(value)) {
-    return value;
-  }
-  const sign = Math.sign(value) || 1;
-  const abs = Math.abs(value);
-  const floor = Math.floor(abs);
-  const frac = abs - floor;
-  if (frac > 0.5) return sign * Math.ceil(abs);
-  if (frac < 0.5) return sign * floor;
-  const even = floor % 2 === 0 ? floor : floor + 1;
-  return sign * even;
 }
 
 function formatString(template: string, ...args: Array<string | number>): string {
@@ -69,10 +59,19 @@ function rankName(value: number, plural = false): string {
 }
 
 type HandValue = [string, number, number, string | number | number[] | undefined, number[]];
+export type Exposure = { step: number; total: number; physical: boolean; stakes?: number };
 
 export class Character {
   name = 'Standard Character';
   brashness = 0;
+  skill: Skill = 'regular';
+  strategy: Strategy = 'cfr';
+  alternateStrategy: Strategy = 'equity';
+  switchRate = 30;
+  bluff = 0;
+  verbosity: 'quiet' | 'normal' | 'chatty' = 'normal';
+  lewdness: 'reserved' | 'playful' | 'bold' = 'playful';
+  drinkPolicy: 'always' | 'later' | 'never' | 'exotic' = 'always';
   images = '';
   portrait = '';
   intro = '';
@@ -80,14 +79,6 @@ export class Character {
   media: string[] = [];
   outMessages: string[] = [];
   wardrobeItems: string[] = ['boxers', 'socks', 'sleepers', 'tee', 'shorts', 'hoodie'];
-  stripStates: string[] = [
-    'shirtless',
-    'pantless',
-    'pantiless',
-    'barefoot',
-    'sockless',
-    'hoodie-less',
-  ];
   wardrobePrices: Record<string, number> = {};
   betMessages: string[] = [];
   callMessages: string[] = [];
@@ -115,9 +106,23 @@ export class Character {
   stayMessages: string[] = [];
   winMessages: string[] = [];
   tipsyMessages: string[] = [];
+  drunkMessages: string[] = [];
+  refuseMessages: string[] = [];
+  flirtMessages: string[] = [];
+  mockMessages: string[] = [];
+  arousedMessages: string[] = [];
+  turnedOnMessages: string[] = [];
+  physicalMessages: string[] = [];
+  lastTease = '';
+  declinedDrink = false;
+  drinkCard = '';
   cards: Hand = new Hand();
   lastBet = 0;
+  // Saves store net money. Each removed item has already funded the wallet.
   money = 0;
+  get cash(): number {
+    return this.money + (this.onTry > 0 ? this.getWardrobeMaxDebt(DEFAULT_ITEM_VALUE, this.onTry) : 0);
+  }
   owed = 0;
   callOwed = 0;
   totalBet = 0;
@@ -127,6 +132,18 @@ export class Character {
   drinksTotal = 0;
   consecutiveDrinks = 0;
   drankThisRound = false;
+
+  get intoxication(): number {
+    return this.drankThisRound ? this.drinksTotal : 0;
+  }
+
+  // Only visible changes at the table influence interest. No private hand strength.
+  excitement({ step, total, stakes = 0 }: Exposure): number {
+    const heat = { reserved: 0, playful: 0.14, bold: 0.27 }[this.lewdness];
+    const ownLoss = this.onTry / Math.max(1, this.wardrobeItems.length);
+    return Math.min(1, heat + 0.75 * step / Math.max(1, total) + 0.3 * ownLoss +
+      0.6 * stakes + 0.13 * this.intoxication);
+  }
 
   getWardrobeMaxTries(tries: number): number {
     const safeTries = Number.isFinite(tries) ? Math.max(tries, 0) : 0;
@@ -182,59 +199,11 @@ export class Character {
   }
 
   checkDebt(): void {
-    if (this.money < 0) {
-      if (this.owed < 0) {
-        // already owes money, combine debts
-      }
-      this.owed = this.money;
-      return;
-    }
-    if (this.owed < 0) {
-      this.owed = 0;
-    }
+    this.owed = Math.min(0, this.money);
   }
 
   processCards(): number[] {
-    const handValue = this.checkHand(this.cards.cards);
-    const toFlip: number[] = [];
-    const handRank = handValue[1];
-    if (handRank === 1 || handRank === 2 || handRank === 5 || handRank === 6 || handRank === 4) {
-      return toFlip;
-    }
-    if (handRank === 3) {
-      const loc = Number(handValue[3]);
-      for (let i = 0; i < 5; i += 1) {
-        if (!(i === loc - 1 || i === loc - 2 || i === loc - 3 || i === loc - 4)) {
-          toFlip.push(i);
-        }
-      }
-    } else if (handRank === 7) {
-      const loc = Number(handValue[3]);
-      for (let i = 0; i < 5; i += 1) {
-        if (!(i === loc - 1 || i === loc - 2 || i === loc - 3)) {
-          toFlip.push(i);
-        }
-      }
-    } else if (handRank === 8) {
-      const locs = Array.isArray(handValue[3]) ? handValue[3] : [];
-      for (let i = 0; i < 5; i += 1) {
-        if (!locs.some((end) => i === end - 1 || i === end - 2)) {
-          toFlip.push(i);
-        }
-      }
-    } else if (handRank === 9) {
-      const loc = Number(handValue[3]);
-      for (let i = 0; i < 5; i += 1) {
-        if (!(i === loc - 1 || i === loc - 2)) {
-          toFlip.push(i);
-        }
-      }
-    } else {
-      for (const [index, card] of this.cards.cards.entries()) {
-        if (card.value < 11) toFlip.push(index);
-      }
-    }
-    return toFlip;
+    return discards(this.cards.cards, this.checkHand(this.cards.cards));
   }
 
   processResponse(
@@ -245,91 +214,57 @@ export class Character {
     betCap: number,
     toPot: number,
     chars: number,
-    numStayed: number,
-    _lastPot: number
+    _numStayed: number,
+    _lastPot: number,
+    read?: BettingRead
   ): Message {
-    const handValue = this.checkHand(this.cards.cards);
-    const realHandValue = (11 - handValue[1]) * handValue[2];
-    const brashnessBetNoise =
-      this.brashness > 0 ? randInt(0, Math.abs(this.brashness * 5)) : 0;
-    const betCheck =
-      40 -
-      realHandValue -
-      pyRound(toPot / (setMax / 5)) +
-      pyRound((pot / chars) / 100) -
-      brashnessBetNoise +
-      randInt(0, pyRound((numStayed / chars) * 10)) -
-      (gameStage === 'bet_and_stay' ? 20 : 0) -
-      (gameStage === 'bet_and_call' ? 10 : 0) -
-      pyRound(this.owed / (setMax / 5));
-    const brashnessFoldNoise =
-      this.brashness > 0 ? randInt(0, Math.abs(this.brashness * 3)) : 0;
-    let foldCheck =
-      20 -
-      realHandValue * 2 +
-      pyRound(toPot / (setMax / 5)) -
-      pyRound((pot / chars) / 50) -
-      Math.max((14 - realHandValue) + this.brashness * 3, -15) -
-      brashnessFoldNoise -
-      (gameStage === 'bet_and_call' ? 5 : 0);
-    if (toPot === 0 && foldCheck >= 0 && betCheck >= 0) {
-      foldCheck = -1;
+    const decision = decide(
+      {
+        cards: this.cards.cards,
+        canDraw: gameStage !== 'bet_and_call',
+        pot,
+        call: toPot,
+        maxRaise: Math.min(setMax, betCap - this.totalBet - toPot),
+        rivals: Math.max(1, chars - 1),
+        cash: this.cash,
+        brashness: this.brashness,
+        intoxication: this.intoxication,
+        bluff: this.bluff,
+        skill: this.skill,
+        strategy: read?.alternate ? this.alternateStrategy : this.strategy,
+        read,
+      },
+      (cards) => this.checkHand(cards)
+    );
+    if (decision.action !== 'bet') return this.handleMsg(decision.action);
+    const betAmt = decision.amount;
+    const template = this.tableLine(toPot === 0 ? this.betMessages : this.raiseMessages);
+    const text = formatString(template, betAmt, currency);
+    const betMsg = template.startsWith('{1}') ? capitalize(text) : text;
+    return new Message(this.name, betMsg, ['bet'], { betAmt }, 'bet', ['bet']);
+  }
+
+  // Choose among the character's own variants for this event. No extra message
+  // or change to the number of random draws when only the voice settings change.
+  private tableLine(lines: string[], event?: string, roll = Math.random()): string {
+    const rate = event === 'gloat'
+      ? { reserved: 0.2, playful: 0.65, bold: 1 }[this.lewdness]
+      : this.verbosity === 'quiet' && (event === 'stay' || event === 'call') ? 0.45 + 0.15 * this.intoxication : 1;
+    if (roll >= rate) return '';
+    roll /= rate;
+    if (lines.length < 2) return lines[0] ?? '';
+    const weights = lines.map((line) => {
+      const length = Math.min(5, 1 + line.length / 12);
+      const voice = this.verbosity === 'quiet' ? 1 / length : this.verbosity === 'chatty' ? length : 1;
+      const tease = /~|\b(strip|naked|undress|blush|kiss|panties|clothes|shirt|bra|squirm|lips?|legs|topless)\b/i.test(line);
+      return voice * (tease ? { reserved: 0.2, playful: 1, bold: 4 }[this.lewdness] : 1);
+    });
+    let target = roll * weights.reduce((sum, weight) => sum + weight, 0);
+    for (const [i, weight] of weights.entries()) {
+      target -= weight;
+      if (target < 0) return lines[i]!;
     }
-    if (
-      pot + toPot > this.money &&
-      toPot !== 0 &&
-      randInt(1, Math.max(3 + this.brashness * 2 + (20 - realHandValue), 1)) === 1 &&
-      gameStage === 'bet_and_call' &&
-      foldCheck < 1 &&
-      betCheck >= 0
-    ) {
-      foldCheck = 1;
-    }
-    if (
-      handValue[1] > 9 &&
-      randInt(1, Math.max(3 + this.brashness * 2, 1)) === 1 &&
-      gameStage === 'bet_and_call' &&
-      foldCheck < 1 &&
-      betCheck >= 0
-    ) {
-      foldCheck = 1;
-    }
-    if (this.owed < 0 && foldCheck >= 0 && betCheck >= 0) {
-      foldCheck = -1;
-    }
-    if (betCheck < 0 && this.totalBet + toPot + 5 <= betCap) {
-      let betAmount = 0;
-      if (this.brashness > 0) {
-        betAmount =
-          randInt(11 - handValue[1], 10 - handValue[1] + 5) * 10 +
-          10 * randInt(0, this.brashness);
-      } else {
-        betAmount =
-          randInt(11 - handValue[1], 10 - handValue[1] + 5) * 10 +
-          10 * randInt(this.brashness, 0);
-      }
-      if (randInt(1, 15 - this.brashness) <= 11 - handValue[1]) {
-        betAmount *= randInt(2, 4);
-      }
-      if (betAmount > setMax) betAmount = setMax;
-      if (this.totalBet + betAmount + toPot > betCap) {
-        betAmount = betCap - this.totalBet - toPot;
-      }
-      if (betAmount < 5) betAmount = 5;
-      const lines = toPot === 0 ? this.betMessages : this.raiseMessages;
-      const template = lines[randInt(0, lines.length - 1)] ?? '';
-      const text = formatString(template, betAmount, currency);
-      const betMsg = template.startsWith('{1}') ? capitalize(text) : text;
-      return new Message(this.name, betMsg, ['bet'], { betAmt: betAmount }, 'bet', ['bet']);
-    }
-    if (foldCheck < 0 || toPot === 0) {
-      if (toPot === 0) {
-        return this.handleMsg('stay');
-      }
-      return this.handleMsg('call');
-    }
-    this.folded = true;
-    return this.handleMsg('fold');
+    return lines[lines.length - 1]!;
   }
 
   showdown(): Message {
@@ -346,7 +281,7 @@ export class Character {
     winner: number,
     playerName: string,
     loanAmount: number
-  ): Array<Message | string> | 'player' | false {
+  ): Message[] | 'player' | false {
     return winner === -1 ? false : this.handleDebt(isChar, tries, playerName, loanAmount);
   }
 
@@ -355,7 +290,7 @@ export class Character {
     tries: number,
     playerName: string,
     loanAmount: number
-  ): Array<Message | string> | 'player' | false {
+  ): Message[] | 'player' | false {
     if (this.owed >= 0) return false;
     const required = this.getWardrobeRequiredTries(-this.owed, loanAmount, tries);
     if (this.onTry >= required) return false;
@@ -372,7 +307,38 @@ export class Character {
     return messages;
   }
 
-  respondToMsg(_name: string, tags: string[], lost: string[], format: (number | string)[] = []): Message[] {
+  private stripReaction(exposure: Exposure, format: (number | string)[]): Message {
+    const heat = this.excitement(exposure);
+    const bold = this.lewdness === 'bold';
+    const groups: [string[], number][] = [
+      [this.physicalMessages, exposure.physical ? 7 : 0],
+      [this.turnedOnMessages, heat >= (bold ? 0.42 : 0.62) ? heat * (bold ? 9 : 5) : 0],
+      [this.arousedMessages, heat >= 0.3 ? 4 * heat : 0],
+      [this.mockMessages, Math.max(0.5, 1.5 + this.brashness * 0.4)],
+      [this.flirtMessages, 2],
+    ];
+    if (!groups.some(([lines, weight]) => lines.length && weight)) {
+      return this.handleMsg('gloat', format);
+    }
+    groups.push([this.oppLoseMessages, 1]);
+    // One line per loss and spectator. Avoid repeating the same quip on a multi-item bet.
+    const choices = groups.filter(([lines, weight]) => weight && lines.some(line => line !== this.lastTease));
+    const total = choices.reduce((sum, [, weight]) => sum + weight, 0);
+    const rate = Math.min(1, { quiet: 0.4, normal: 0.68, chatty: 0.9 }[this.verbosity] + heat * 0.4);
+    let pick = Math.random() * total / rate;
+    for (const [lines, weight] of choices) {
+      if (pick < weight) {
+        this.lastTease = this.tableLine(lines.filter(line => line !== this.lastTease), undefined, pick / weight);
+        return new Message(this.name, formatString(this.lastTease, ...format), [], {}, 'gloat', ['gloat']);
+      }
+      pick -= weight;
+    }
+    return new Message(this.name, '', [], {}, 'gloat', ['gloat']);
+  }
+
+  respondToMsg(
+    _name: string, tags: string[], lost: string[], format: (number | string)[] = [], exposure?: Exposure
+  ): Message[] {
     const msgs: Message[] = [];
     for (const tag of tags) {
       if (!lost.includes(this.name)) {
@@ -380,7 +346,7 @@ export class Character {
           msgs.push(this.handleMsg('oppFold'));
         }
         if (tag === 'strip') {
-          msgs.push(this.handleMsg('gloat', format));
+          msgs.push(exposure ? this.stripReaction(exposure, format) : this.handleMsg('gloat', format));
         }
         if (tag === 'win' && !this.folded) {
           msgs.push(this.handleMsg('lose'));
@@ -434,18 +400,16 @@ export class Character {
     } else if (type === 'raise') {
       typeMsg = this.raiseMessages;
     } else if (type === 'tipsy') {
-      typeMsg = this.tipsyMessages;
+      typeMsg = this.intoxication > 1 && this.drunkMessages.length ? this.drunkMessages : this.tipsyMessages;
+    } else if (type === 'refuse') {
+      typeMsg = this.refuseMessages;
     } else {
       typeMsg = ['', ''];
     }
-    if (
-      this.drankThisRound &&
-      this.tipsyMessages.length &&
-      ['bet', 'call', 'stay', 'fold', 'raise'].includes(type)
-    ) {
-      typeMsg = this.tipsyMessages;
-    }
-    const template = typeMsg[randInt(0, typeMsg.length - 1)] ?? '';
+    const optional = ['bet', 'raise', 'call', 'stay', 'fold', 'oppFold', 'gloat', 'win', 'lose'];
+    const template = optional.includes(type)
+      ? this.tableLine(typeMsg, type)
+      : typeMsg[randInt(0, typeMsg.length - 1)] ?? '';
     return new Message(this.name, formatString(template, ...format), assoc_action, s_vars, type, tags);
   }
 

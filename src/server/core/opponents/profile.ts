@@ -1,6 +1,17 @@
 import { Message } from '../basicUtils';
-import { Character } from '../StandardCharacter';
+import { strategies, type Skill, type Strategy } from '../botStrategy';
+import { Character, type Exposure } from '../StandardCharacter';
 
+// Older character files predate these optional reactions.
+const reactions = {
+  flirt: 'flirtMessages',
+  mock: 'mockMessages',
+  aroused: 'arousedMessages',
+  physical: 'physicalMessages',
+  turnedOn: 'turnedOnMessages',
+  drunk: 'drunkMessages',
+  refuse: 'refuseMessages',
+} as const;
 const fields = {
   shuffle: 'shuffleMessages',
   pot: 'potMessages',
@@ -20,6 +31,7 @@ const fields = {
   tipsy: 'tipsyMessages',
   triumph: 'gameOverMessages',
   out: 'outMessages',
+  ...reactions,
 } as const;
 const dialogueKeys = Object.keys(fields) as (keyof typeof fields)[];
 const triggers = [
@@ -39,6 +51,14 @@ export interface CharacterProfile {
   id: string;
   name: string;
   brashness: number;
+  skill?: Skill;
+  bluff?: number;
+  strategy?: Strategy;
+  alternateStrategy?: Strategy;
+  switchRate?: number;
+  verbosity?: Character['verbosity'];
+  lewdness?: Character['lewdness'];
+  drinkPolicy?: Character['drinkPolicy'];
   currency: string;
   portrait: string;
   openingMedia: string;
@@ -104,10 +124,42 @@ export function validateProfile(input: unknown): CharacterProfile {
     );
   }
   const name = text(data.name, 'a display name');
-  const { brashness } = data;
+  const { brashness, bluff, switchRate } = data;
   if (typeof brashness !== 'number' || !Number.isInteger(brashness) || Math.abs(brashness) > 5) {
     throw new Error('Brashness must be a whole number from −5 to 5.');
   }
+  const skill =
+    data.skill === undefined ? undefined : choice(data.skill, ['casual', 'regular', 'expert']);
+  if (
+    bluff !== undefined &&
+    (typeof bluff !== 'number' || !Number.isInteger(bluff) || Math.abs(bluff) > 2)
+  ) {
+    throw new Error('Bluff frequency must be a whole number from −2 to 2.');
+  }
+  const strategy = data.strategy === undefined ? undefined : choice(data.strategy, strategies);
+  const alternateStrategy =
+    data.alternateStrategy === undefined ? undefined : choice(data.alternateStrategy, strategies);
+  if (
+    switchRate !== undefined &&
+    (typeof switchRate !== 'number' ||
+      !Number.isInteger(switchRate) ||
+      switchRate < 0 ||
+      switchRate > 100)
+  ) {
+    throw new Error('Alternate chance must be a whole percentage from 0 to 100.');
+  }
+  const verbosity =
+    data.verbosity === undefined
+      ? undefined
+      : choice(data.verbosity, ['quiet', 'normal', 'chatty']);
+  const lewdness =
+    data.lewdness === undefined
+      ? undefined
+      : choice(data.lewdness, ['reserved', 'playful', 'bold']);
+  const drinkPolicy =
+    data.drinkPolicy === undefined
+      ? undefined
+      : choice(data.drinkPolicy, ['always', 'later', 'never', 'exotic']);
   if (!Array.isArray(data.wardrobe) || !data.wardrobe.length)
     throw new Error('Add at least one item.');
   const items = new Set<string>();
@@ -139,6 +191,10 @@ export function validateProfile(input: unknown): CharacterProfile {
   const dialogue = {} as CharacterProfile['dialogue'];
   for (const key of dialogueKeys) {
     const pool = lines[key];
+    if (pool === undefined && Object.hasOwn(reactions, key)) {
+      dialogue[key] = [];
+      continue;
+    }
     if (!Array.isArray(pool)) throw new Error('Expected a list of lines for ' + key + '.');
     dialogue[key] = pool.map((line: unknown) => text(line, 'a line for ' + key));
   }
@@ -157,6 +213,14 @@ export function validateProfile(input: unknown): CharacterProfile {
     id,
     name,
     brashness,
+    ...(skill !== undefined && { skill }),
+    ...(bluff !== undefined && { bluff }),
+    ...(strategy !== undefined && { strategy }),
+    ...(alternateStrategy !== undefined && { alternateStrategy }),
+    ...(switchRate !== undefined && { switchRate }),
+    ...(verbosity !== undefined && { verbosity }),
+    ...(lewdness !== undefined && { lewdness }),
+    ...(drinkPolicy !== undefined && { drinkPolicy }),
     currency: text(data.currency ?? '$', 'a currency', true) || '$',
     portrait: media(data.portrait, true),
     openingMedia: media(data.openingMedia),
@@ -186,6 +250,14 @@ export function readOpponent(id: string, ai: Character): CharacterProfile {
     id,
     name: ai.name,
     brashness: ai.brashness,
+    skill: ai.skill,
+    bluff: ai.bluff,
+    strategy: ai.strategy,
+    alternateStrategy: ai.alternateStrategy,
+    switchRate: ai.switchRate,
+    verbosity: ai.verbosity,
+    lewdness: ai.lewdness,
+    drinkPolicy: ai.drinkPolicy,
     currency: ai.currency,
     intro: ai.intro,
     portrait: ai.portrait,
@@ -198,7 +270,10 @@ export function readOpponent(id: string, ai: Character): CharacterProfile {
 }
 
 // Produce a native Character subclass once per registered profile. Each game gets a fresh seat.
-export function profileOpponent(profile: CharacterProfile, folder = profile.id): new () => Character {
+export function profileOpponent(
+  profile: CharacterProfile,
+  folder = profile.id
+): new () => Character {
   const { wardrobe, dialogue, scenarios } = profile;
   const stages = [...wardrobe, ...profile.ending];
   return class extends Character {
@@ -214,6 +289,15 @@ export function profileOpponent(profile: CharacterProfile, folder = profile.id):
 
     constructor() {
       super();
+      if (profile.skill !== undefined) this.skill = profile.skill;
+      if (profile.bluff !== undefined) this.bluff = profile.bluff;
+      if (profile.strategy !== undefined) this.strategy = profile.strategy;
+      if (profile.alternateStrategy !== undefined)
+        this.alternateStrategy = profile.alternateStrategy;
+      if (profile.switchRate !== undefined) this.switchRate = profile.switchRate;
+      if (profile.verbosity !== undefined) this.verbosity = profile.verbosity;
+      if (profile.lewdness !== undefined) this.lewdness = profile.lewdness;
+      if (profile.drinkPolicy !== undefined) this.drinkPolicy = profile.drinkPolicy;
       for (const key of dialogueKeys) this[fields[key]] = [...dialogue[key]];
     }
 
@@ -221,7 +305,8 @@ export function profileOpponent(profile: CharacterProfile, folder = profile.id):
       name: string,
       tags: string[],
       lost: string[],
-      format: (number | string)[] = []
+      format: (number | string)[] = [],
+      exposure?: Exposure
     ): Message[] {
       if (lost.includes(this.name) || (this.folded && tags.includes('win'))) return [];
       const match = scenarios.find(
@@ -233,7 +318,7 @@ export function profileOpponent(profile: CharacterProfile, folder = profile.id):
             (condition === 'tipsy' && this.drankThisRound) ||
             (condition === 'lastItem' && this.wardrobeItems.length - this.onTry === 1))
       );
-      if (!match) return super.respondToMsg(name, tags, lost, format);
+      if (!match) return super.respondToMsg(name, tags, lost, format, exposure);
       const type =
         match.trigger === 'fold'
           ? 'oppFold'

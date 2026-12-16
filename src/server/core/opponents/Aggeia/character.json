@@ -2,6 +2,13 @@
   "id": "Aggeia",
   "name": "Aggeia",
   "brashness": 0,
+  "skill": "casual",
+  "bluff": 0,
+  "strategy": "mirror",
+  "alternateStrategy": "equity",
+  "switchRate": 35,
+  "verbosity": "normal",
+  "lewdness": "bold",
   "currency": "Money",
   "portrait": "portrait.png",
   "openingMedia": "1.png",
@@ -104,13 +111,45 @@
     "oppStrip": [
       "Ok, lemme grab a feel of ya~"
     ],
-    "tipsy": [],
+    "tipsy": [
+      "For me? Smells strong. Gimme a sip~",
+      "Thanks. Mmm, I can feel that one in my ears."
+    ],
     "triumph": [
       "Hmm, strip poker seems rather unsatisfying..."
     ],
     "out": [
       "I want a rematch~"
+    ],
+    "flirt": [
+      "C'mere. Lemme read the good part by touch~",
+      "Tell me how you look. Slowly. I like your voice."
+    ],
+    "mock": [
+      "Hah! Lost your clothes to a gal who can't see her own cards.",
+      "I heard that hit the floor. The Fluff strikes again!"
+    ],
+    "aroused": [
+      "Mmm. I like that little catch in your breath when you strip.",
+      "Oh, say that again. The bit about what you're taking off."
+    ],
+    "turnedOn": [
+      "That little growl? Yeah, you got me horny.",
+      "Damn, I'm getting all hot just listening to you undress."
+    ],
+    "drunk": [
+      "Another? Hah! Good thing I don't need to see straight.",
+      "Thanks. Lemme hang on to the table till it quits moving."
+    ],
+    "physical": [
+      "Your breathing just got a lot heavier. Bet I know why~",
+      "Hah! You went real quiet. Got a little something standing up?"
+    ],
+    "refuse": [
+      "Smoked pear mead, please. Hmph. They don't carry it?",
+      "No smoked pear mead? I could've told ya that by the smell."
     ]
   },
-  "scenarios": []
+  "scenarios": [],
+  "drinkPolicy": "exotic"
 }

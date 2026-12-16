@@ -182,11 +182,22 @@ test.each([false, true])(
 
     const custom = {
       ...draft,
+      strategy: 'counter',
+      alternateStrategy: 'mirror',
+      switchRate: 43,
+      drinkPolicy: 'later',
       portrait: 'portrait.png',
       wardrobe: [
         { item: 'jacket', value: 75, line: 'I liked that jacket.', media: 'scenes/02.png' },
       ],
-      dialogue: { ...template.dialogue, bet: ['Make it {0}.'] },
+      dialogue: {
+        ...template.dialogue,
+        bet: ['Make it {0}.'],
+        flirt: ['flirt one', 'flirt two'],
+        turnedOn: ['admit'],
+        drunk: ['another drink'],
+        refuse: ['decline'],
+      },
       scenarios: [
         { trigger: 'fold', condition: 'always', speaker: '', line: 'Again?', media: 'fold.mp4' },
       ],
@@ -218,6 +229,16 @@ test.each([false, true])(
       expect(first.gameList.filter((seat) => seat.name === 'Probe')).toHaveLength(1);
       expect(first.detectModule(first.buildAI('Probe'))).toBe('Probe');
       expect(first.buildAI('Probe').betMessages).toEqual(custom.dialogue.bet);
+      expect(first.buildAI('Probe')).toMatchObject({
+        strategy: 'counter',
+        alternateStrategy: 'mirror',
+        switchRate: 43,
+        drinkPolicy: 'later',
+        flirtMessages: custom.dialogue.flirt,
+        turnedOnMessages: custom.dialogue.turnedOn,
+        drunkMessages: custom.dialogue.drunk,
+        refuseMessages: custom.dialogue.refuse,
+      });
       expect(JSON.parse(readFileSync(join(folder, 'character.json'), 'utf8'))).toEqual(custom);
     }, first.game);
 

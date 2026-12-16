@@ -2,6 +2,13 @@
   "id": "Epraim",
   "name": "Epraim",
   "brashness": 0,
+  "skill": "expert",
+  "bluff": -2,
+  "strategy": "cfr",
+  "alternateStrategy": "equity",
+  "switchRate": 15,
+  "verbosity": "quiet",
+  "lewdness": "reserved",
   "currency": "Money",
   "portrait": "portrait.png",
   "openingMedia": "1.png",
@@ -130,7 +137,10 @@
       "Outta money yet?",
       "Nice try."
     ],
-    "tipsy": [],
+    "tipsy": [
+      "You're buyin'? Much obliged.",
+      "Thanks. Got a kick to it."
+    ],
     "triumph": [
       "You been bested, boy.",
       "Ain't as much of a pushover as I look.",
@@ -138,7 +148,36 @@
     ],
     "out": [
       "It wasn't my trick, it was my ILLUSION."
+    ],
+    "flirt": [
+      "Go on. Take your time with it.",
+      "Turn my way, would ya?"
+    ],
+    "mock": [
+      "Hell of a trick. Made it disappear.",
+      "Keep that up, you'll be travelin' light."
+    ],
+    "aroused": [
+      "Well, shit. That's a sight.",
+      "Ain't often I look twice. I did."
+    ],
+    "turnedOn": [
+      "Shit. You're gettin' me all worked up.",
+      "Pulse's racin'. Ain't the stakes."
+    ],
+    "drunk": [
+      "Two on your dime. Hell, I'm feelin' it.",
+      "Another? Shit. That table's got a list to it."
+    ],
+    "physical": [
+      "Well, hell. Somethin' woke up.",
+      "Ain't much mystery about what you want."
+    ],
+    "refuse": [
+      "Later. Ain't seen a bet worth drinkin' to.",
+      "Hold off. Let's see some real stakes first."
     ]
   },
-  "scenarios": []
+  "scenarios": [],
+  "drinkPolicy": "later"
 }

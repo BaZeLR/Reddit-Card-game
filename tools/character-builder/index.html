@@ -73,6 +73,69 @@
             </div>
             <label>Currency<input name="currency" placeholder="$"></label>
           </div>
+          <div class="pair">
+            <label>Playing skill
+              <select name="skill">
+                <option value="casual">Casual</option>
+                <option value="regular">Regular</option>
+                <option value="expert">Expert</option>
+              </select>
+            </label>
+            <div>
+              <label class="meter" for="bluff">Bluff frequency <output for="bluff" id="bluff-rating"></output></label>
+              <input id="bluff" name="bluff" type="range" min="-2" max="2" step="1">
+              <div class="range"><span>Less often</span><span>Usual</span><span>More often</span></div>
+            </div>
+          </div>
+          <fieldset class="strategies">
+            <legend>Betting strategy</legend>
+            <div class="pair">
+              <div>
+                <label for="strategy">Primary strategy</label>
+                <select id="strategy" name="strategy" aria-describedby="strategy-hint" required></select>
+                <small id="strategy-hint"></small>
+              </div>
+              <div>
+                <label for="alternateStrategy">Alternate strategy</label>
+                <select id="alternateStrategy" name="alternateStrategy" aria-describedby="alternate-hint" required></select>
+                <small id="alternate-hint"></small>
+              </div>
+            </div>
+            <div>
+              <div class="meter">
+                <label for="switchRate">Chance of alternate per hand</label>
+                <output for="switchRate" id="switch-rate-value" aria-live="off"></output>
+              </div>
+              <input id="switchRate" name="switchRate" type="range" min="0" max="100" step="1" aria-describedby="switch-hint">
+              <small id="switch-hint">The bot chooses once at the start of each hand. Set 0% to lock the primary strategy.</small>
+            </div>
+          </fieldset>
+          <div class="pair">
+            <label>Talkativeness
+              <select name="verbosity">
+                <option value="quiet">Quiet</option>
+                <option value="normal">Normal</option>
+                <option value="chatty">Chatty</option>
+              </select>
+            </label>
+            <label>Lewdness
+              <select name="lewdness">
+                <option value="reserved">Reserved</option>
+                <option value="playful">Playful</option>
+                <option value="bold">Bold</option>
+              </select>
+            </label>
+          </div>
+          <small>Choose how talkative and direct your opponent is. Write their reactions under Dialogue → Teasing and drinks.</small>
+          <label>When offered a drink
+            <select name="drinkPolicy">
+              <option value="always">Accepts</option>
+              <option value="later">Waits for excitement</option>
+              <option value="never">Never drinks</option>
+              <option value="exotic">Orders something the bar doesn’t have</option>
+            </select>
+          </label>
+          <small>Give them a line for turning down the offer or asking for their favorite drink in Dialogue.</small>
           <label>First hand introduction
             <textarea name="intro" data-preview="intro" rows="2" placeholder="Optional greeting before the first hand"></textarea>
           </label>
@@ -115,6 +178,9 @@
           <h2>Table talk</h2>
           <p>Write one alternative per line. Select a field to preview the line as it will appear at the table.</p>
           <div id="lines"></div>
+          <h2 class="divider">Teasing and drinks</h2>
+          <p>Write in your opponent’s voice. How do they react when you lose clothes or offer a drink? For a lost item, use <code>{0}</code> for its value and <code>{1}</code> for the currency.</p>
+          <div id="reactions"></div>
         </section>
 
         <section id="scenarios" hidden>
@@ -130,6 +196,7 @@
           <div class="monogram" aria-hidden="true" id="monogram">♠</div>
           <h2 id="display"></h2>
           <p id="personality"></p>
+          <p id="strategy-summary"></p>
           <dl>
             <div><dt>Items</dt><dd id="count"></dd></div>
             <div><dt>Credit</dt><dd id="credit"></dd></div>

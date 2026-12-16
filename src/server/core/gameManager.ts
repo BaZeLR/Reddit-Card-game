@@ -1,19 +1,12 @@
 import { Deck, Hand, Message } from './basicUtils';
-import { Character } from './StandardCharacter';
+import { newBettingHistory, observeAction, type BettingHistory } from './bettingHistory';
+import { Character, DEFAULT_ITEM_VALUE as LOAN_AMOUNT, type Exposure } from './StandardCharacter';
 import { logEvent } from './logger';
 
 export const DEFAULT_START_MONEY = 200;
 export const DEFAULT_ANTE = 5;
-const LOAN_AMOUNT = 100;
-const DEFAULT_PLAYER_WARDROBE = [
-  'shirtless',
-  'pantless',
-  'pantiless',
-  'barefoot',
-  'sockless',
-  'hoodie-less',
-];
 const DRINK_PRICE = 50;
+const MATCH_PEEKS = 2;
 
 export enum GameStage {
   NOT_STARTED = 'not_started',
@@ -50,22 +43,25 @@ export interface GameState {
   table: string | null;
   currency: string;
   handWinners: string[];
+  peeksLeft: number;
+  drinkPrice: number;
   characters: Array<{
     name: string;
     folded: boolean;
     eliminated: boolean;
     drankThisRound: boolean;
+    declinedDrink: boolean;
     drinksTotal: number;
     money: number;
     bettingFunds: number;
     totalBet: number;
     lastBet: number;
     owed: number;
-    debt: number;
     cards: Array<{ face: string; suit: string; value: number; name: string }>;
     onTry: number;
     maxTries: number;
     wardrobeItems: string[];
+    wardrobePrices: number[];
     handName?: string;
   }>;
   pot: number;
@@ -81,7 +77,6 @@ export interface GameState {
   messageQueue: QueuedMessage[];
   stripImages: Record<string, string | null>;
   stripIndices: Record<string, number>;
-  debtNotified: Record<string, number>;
   revealHands: boolean;
 }
 
@@ -113,6 +108,7 @@ export class Player {
 }
 
 export class GameManager {
+  betting: BettingHistory;
   table: string | null = null;
   handWinners: string[] = [];
   setMoney: number;
@@ -140,7 +136,6 @@ export class GameManager {
   deck: Deck | null;
   stripImages: Record<string, string | null>;
   stripIndices: Record<string, number>;
-  debtNotified: Record<string, number>;
   drawOrder: number[];
   lastRoundShowdown: boolean;
   cardFolder: string;
@@ -171,6 +166,7 @@ export class GameManager {
     this.rules = rules || settings.pokerType || 0;
     this.ante = settings.ante ?? DEFAULT_ANTE;
     this.characters = characters;
+    this.betting = newBettingHistory(characters.length);
     this.playerVar = playerVar;
     this.isChar = isChar;
     this.pot = 0;
@@ -190,7 +186,6 @@ export class GameManager {
     this.deck = null;
     this.stripImages = {};
     this.stripIndices = {};
-    this.debtNotified = {};
     this.drawOrder = [];
     this.lastRoundShowdown = false;
     this.cardFolder = cardFolder;
@@ -224,6 +219,7 @@ export class GameManager {
       players: this.characters.map((p) => ({
         name: p.AI.name,
         money: p.AI.money,
+        cash: p.AI.cash,
         totalBet: p.AI.totalBet,
         lastBet: p.AI.lastBet,
         callOwed: p.AI.callOwed ?? 0,
@@ -283,7 +279,7 @@ export class GameManager {
       entry.showdown = {
         dealer: this.dealer,
         pot: this.pot,
-        balances: this.characters.map(({ AI }) => AI.money),
+        balances: this.characters.map(({ AI }) => AI.cash),
       };
     }
     this.messageDisplay.push(entry);
@@ -310,8 +306,20 @@ export class GameManager {
     });
   }
 
-  _queue_responses(speaker: string, tags: string[], format: (number | string)[] = []): void {
+  private playerExposure(step?: number): Exposure {
+    const human = this.characters[this.playerVar]!;
+    return {
+      step: step ?? human.AI.onTry,
+      total: human.maxTries,
+      physical: step === 1 && (!this.isChar || this.table === 'Neumono'),
+      stakes: Math.min(1, Math.max(0, this.pot - this.ante * this.characters.length) / LOAN_AMOUNT),
+    };
+  }
+
+  _queue_responses(speaker: string, tags: string[], format: (number | string)[] = [], step?: number): void {
     if (!tags.length) return;
+    const exposure = tags.includes('strip') && speaker === this.characters[this.playerVar]?.AI.name
+      ? this.playerExposure(step) : undefined;
     for (const player of this.characters) {
       if (player.AI.name === speaker || (tags.includes('win') && this.handWinners.includes(player.AI.name))) {
         continue;
@@ -319,7 +327,7 @@ export class GameManager {
       if (typeof player.AI.respondToMsg === 'function') {
         let responses: Message[] = [];
         try {
-          responses = player.AI.respondToMsg(speaker, tags, this.lost, format) || [];
+          responses = player.AI.respondToMsg(speaker, tags, this.lost, format, exposure) || [];
         } catch {
           responses = [];
         }
@@ -342,68 +350,38 @@ export class GameManager {
     this.stripIndices[ai.name] = index;
   }
 
-  _player_strip_status(player: Player, step: number): string {
-    const name = player.AI.name || 'Player';
-    const stripStates =
-      Array.isArray(player.AI.stripStates) && player.AI.stripStates.length
-        ? player.AI.stripStates
-        : null;
-    const wardrobeItems =
-      Array.isArray(player.AI.wardrobeItems) && player.AI.wardrobeItems.length
-        ? player.AI.wardrobeItems
-        : null;
-    const maxTries =
-      player.maxTries ||
-      stripStates?.length ||
-      wardrobeItems?.length ||
-      DEFAULT_PLAYER_WARDROBE.length;
-    if (step >= maxTries) {
-      return `${name} has nothing valuable left to offer.`;
+  _wardrobe_receipt(ai: Character, step: number, price: number, action: 'convert' | 'buyback', human = false): void {
+    const item = ai.wardrobeItems[step - 1] || `item ${step}`;
+    const amount = this.currency === '$' ? `$${price}` : `${price} ${this.currency}`;
+    if (action === 'buyback') {
+      this.queue_message(`${ai.name} buys back ${item} for ${amount}.`, '', [action]);
+    } else {
+      const extra = human && step === 1 ? ` ${ai.name} has a boner.` : '';
+      this.queue_message(`${ai.name} removes ${item} for +${amount}.${extra}`,
+        human ? 'strip' : '', human ? ['strip', action] : [action]);
     }
-    if (stripStates) {
-      const label = stripStates[step - 1];
-      if (label) {
-        return `${name} is now ${label}.`;
-      }
-    }
-    if (wardrobeItems) {
-      const item = wardrobeItems[step - 1];
-      if (item) {
-        return `${name} removed ${item}.`;
-      }
-    }
-    const label = DEFAULT_PLAYER_WARDROBE[step - 1];
-    if (label) {
-      return `${name} is now ${label}.`;
-    }
-    return `${name} stripped an item (${step}/${maxTries}).`;
   }
 
   _apply_payout(player: Player, potAward: number): void {
     const potAmount = Math.max(0, Math.trunc(potAward));
     const ai = player.AI;
-    if (potAmount > 0) {
-      ai.money += potAmount;
-    }
-    if (ai.money < 0) {
-      ai.owed = ai.money;
-    } else if ((ai.owed ?? 0) < 0) {
-      ai.owed = 0;
-    }
-    const debt = Math.max(-(ai.owed ?? 0), 0);
-    const requiredTries =
-      debt > 0 ? ai.getWardrobeRequiredTries(debt, LOAN_AMOUNT, player.maxTries) : 0;
-    if (requiredTries <= 0) {
-      if ((ai.onTry ?? 0) !== 0) {
-        ai.onTry = 0;
+    ai.money += potAmount;
+    ai.checkDebt();
+    // Redeem whole items, newest first, so the remaining prefix still matches the artwork.
+    const required = ai.getWardrobeRequiredTries(-ai.owed, LOAN_AMOUNT, player.maxTries);
+    if (required < ai.onTry) {
+      const prices = ai.getWardrobePrices(LOAN_AMOUNT, player.maxTries);
+      for (let step = ai.onTry; step > required; step--) {
+        this._wardrobe_receipt(ai, step, prices[step - 1]!, 'buyback');
+      }
+      ai.onTry = required;
+      if (required) {
+        this._record_strip_image(player, required);
+      } else {
         delete this.stripImages[ai.name];
         delete this.stripIndices[ai.name];
-        this._log('strip_redeem', { actor: ai.name, onTry: 0, cleared: true });
       }
-    } else if ((ai.onTry ?? 0) !== requiredTries) {
-      ai.onTry = requiredTries;
-      this._record_strip_image(player, requiredTries);
-      this._log('strip_redeem', { actor: ai.name, onTry: requiredTries });
+      this._log('strip_redeem', { actor: ai.name, onTry: required, cleared: !required });
     }
     this._trace_accounting(player, 'payout', { potAward: potAmount });
   }
@@ -501,27 +479,31 @@ export class GameManager {
     return {
       table: this.table,
       currency: this.currency,
+      peeksLeft: this.peeksLeft,
+      drinkPrice: DRINK_PRICE,
       handWinners: [...this.handWinners],
       characters: this.characters.map((p, seat) => ({
         name: p.AI.name,
         folded: p.AI.folded,
         eliminated: this.lost.includes(p.AI.name),
         drankThisRound: p.AI.drankThisRound,
+        declinedDrink: p.AI.declinedDrink && !this.acceptsDrink(p.AI),
         drinksTotal: p.AI.drinksTotal,
-        money: p.AI.money,
+        money: p.AI.cash,
         bettingFunds: p.bettingFunds,
         totalBet: p.AI.totalBet,
         lastBet: p.AI.lastBet,
         owed: p.AI.callOwed ?? 0,
-        debt: p.AI.owed ?? 0,
         cards: p.AI.cards.cards.map((card) =>
-          seat === this.playerVar || (revealHands && !p.AI.folded)
+          seat === this.playerVar || (!p.AI.folded && (revealHands ||
+            (p.AI.drankThisRound && p.AI.drinksTotal > 0 && p.AI.drinkCard === card.name)))
             ? cardPayload(card)
             : { face: '', name: '', suit: '', value: 0 }
         ),
         onTry: p.AI.onTry ?? 0,
         maxTries: p.maxTries,
         wardrobeItems: Array.isArray(p.AI.wardrobeItems) ? [...p.AI.wardrobeItems] : [],
+        wardrobePrices: p.AI.getWardrobePrices(LOAN_AMOUNT, p.maxTries),
         handName: revealHands && !p.AI.folded && p.AI.cards.cards.length === 5
           ? p.AI.describeHand(p.AI.cards.cards)
           : '',
@@ -539,7 +521,6 @@ export class GameManager {
       messageQueue: [...this.messageDisplay],
       stripImages: { ...this.stripImages },
       stripIndices: { ...this.stripIndices },
-      debtNotified: { ...this.debtNotified },
       revealHands,
     };
   }
@@ -573,21 +554,22 @@ export class GameManager {
         ai.consecutiveDrinks = 0;
       }
       ai.drankThisRound = false;
+      ai.drinkCard = '';
       ai.brashness = ai.baseBrashness ?? ai.brashness;
     }
     this._advance_player();
     this._deal_new_deck();
     this._deal_cards();
     const antePay = Math.min(Math.max(this.ante, 0), this._available_raise());
+    const beforeAnte = new Map<Player, number>();
     for (const player of this._active_players()) {
-      this._update_debt_status(player);
       this._handle_debt_strip(player);
       if (this._active_players().length <= 1) {
         return;
       }
+      beforeAnte.set(player, player.AI.cash);
       player.AI.money -= antePay;
       player.AI.totalBet += antePay;
-      this._update_debt_status(player);
       this.pot += antePay;
       this._handle_debt_strip(player);
       this._trace_accounting(player, 'ante', { amount: antePay });
@@ -622,9 +604,19 @@ export class GameManager {
         `ante_${idx}`,
         `actor_${idx}`,
         `pot_${antePay}`,
+        `cashBefore_${beforeAnte.get(player)}`,
+        `cashAfter_${player.AI.cash}`,
       ]);
     }
     this.queue_message('Place your bets', 'place_bets', ['place_bets']);
+    const active = this._active_players();
+    this.betting.seats = active.length;
+    this.betting.history = '';
+    this.betting.alternate = this.characters.map((p, seat) => {
+      const rate = p.AI.switchRate;
+      return seat !== this.playerVar && active.includes(p) && rate > 0 &&
+        (rate >= 100 || Math.random() * 100 < rate);
+    });
     this._log('start_round');
     this._auto_act_if_ai();
   }
@@ -653,6 +645,8 @@ export class GameManager {
       this._handle_draw_phase();
     } else if (this.gameStage === GameStage.ROUND_TWO) {
       this.gameStage = GameStage.BET_AND_CALL;
+      this.betting.seats = this._active_players().length;
+      this.betting.history = '';
       this.numStayed = this.out.length;
       this.allStay = true;
       this.calls = [];
@@ -711,7 +705,6 @@ export class GameManager {
     if (betAmount <= 0) {
       throw new Error('Bet amount must be positive');
     }
-    this._update_debt_status(player);
     this._handle_debt_strip(player);
     const stageBeforeBet = this.gameStage;
     if (stageBeforeBet === GameStage.GAME_OVER) {
@@ -720,14 +713,8 @@ export class GameManager {
     if (this.isChar && player === this.characters[this.playerVar]) {
       this._queue_ai_message(player.AI.handleMsg(callOwed ? 'raise' : 'bet', [betAmount, this.currency]));
     }
-    if (typeof player.AI.bet === 'function') {
-      player.AI.bet(betAmount, callOwed);
-    } else {
-      player.AI.money -= betAmount + callOwed;
-      player.AI.totalBet += betAmount + callOwed;
-      player.AI.lastBet = betAmount;
-    }
-    this._update_debt_status(player);
+    player.AI.bet(betAmount, callOwed);
+    observeAction(this.betting, player === this.characters[this.playerVar], 'bet', callOwed, betAmount, this.pot);
     this.pot += betAmount + callOwed;
     this._handle_debt_strip(player);
     this.numStayed = this.out.length + 1;
@@ -753,7 +740,6 @@ export class GameManager {
 
   _action_call(player: Player): boolean {
     const pay = Math.trunc(player.AI.callOwed ?? 0);
-    this._update_debt_status(player);
     this._handle_debt_strip(player);
     const stageBeforeCall = this.gameStage;
     if (stageBeforeCall === GameStage.GAME_OVER) {
@@ -766,7 +752,7 @@ export class GameManager {
     player.AI.money -= pay;
     player.AI.totalBet += pay;
     player.AI.lastBet = pay;
-    this._update_debt_status(player);
+    observeAction(this.betting, player === this.characters[this.playerVar], 'call', pay);
     this.pot += pay;
     this._handle_debt_strip(player);
     if (this.gameStage === GameStage.GAME_OVER) {
@@ -792,11 +778,11 @@ export class GameManager {
     if ((player.AI.callOwed ?? 0) > 0) {
       return this._action_call(player);
     }
-    this._update_debt_status(player);
     this._handle_debt_strip(player);
     if (this.gameStage === GameStage.GAME_OVER) {
       return true;
     }
+    observeAction(this.betting, player === this.characters[this.playerVar], 'check');
     this.numStayed += 1;
     this._recalculate_call_owed();
     if (this.isChar && player === this.characters[this.playerVar]) this._queue_ai_message(player.AI.handleMsg('stay'));
@@ -809,6 +795,7 @@ export class GameManager {
   _action_fold(player: Player): boolean {
     if (this.isChar && player === this.characters[this.playerVar]) this._queue_ai_message(player.AI.handleMsg('fold'));
     player.AI.folded = true;
+    observeAction(this.betting, player === this.characters[this.playerVar], 'fold', player.AI.callOwed);
     if (!this.out.includes(player.AI.name)) {
       this.out.push(player.AI.name);
     }
@@ -827,6 +814,7 @@ export class GameManager {
 
   _handle_debt_strip(player: Player, settledWinner?: number): void {
     const ai = player.AI;
+    ai.checkDebt();
     if (ai.owed >= 0) return;
     const isChar = this.isChar || player !== this.characters[this.playerVar];
     const playerName = this.characters[this.playerVar]?.AI.name ?? '';
@@ -834,63 +822,22 @@ export class GameManager {
     const messages = settledWinner === undefined
       ? ai.handleDebt(isChar, player.maxTries, playerName, LOAN_AMOUNT)
       : ai.checkImage(isChar, player.maxTries, settledWinner, playerName, LOAN_AMOUNT);
-    if (messages === 'player') {
+    if (messages) {
       const prices = ai.getWardrobePrices(LOAN_AMOUNT, player.maxTries);
       for (let step = before + 1; step <= ai.onTry; step += 1) {
-        const status = this._player_strip_status(player, step);
-        const extra = step === 1 ? ` ${ai.name} has a boner.` : '';
-        this.queue_message(`${ai.name} must strip. ${status}${extra}`, 'strip', ['strip']);
-        this._queue_responses(ai.name, ['strip'], [prices[step - 1] ?? LOAN_AMOUNT, this.currency]);
-      }
-    } else if (messages) {
-      for (const msg of messages) {
-        if (typeof msg === 'string') {
-          this.queue_message(msg, '', ['strip'], ai.name);
-          this._queue_responses(ai.name, ['strip']);
-          this._record_strip_image(player);
-          continue;
+        const price = prices[step - 1]!;
+        this._wardrobe_receipt(ai, step, price, 'convert', messages === 'player');
+        if (messages !== 'player') {
+          this._queue_ai_message(messages[step - before - 1]!);
+          this._record_strip_image(player, step);
         }
-        this._queue_ai_message(msg);
-        this._queue_responses(ai.name, msg.tags);
-        if (msg.tags.includes('strip')) {
-          const step = msg.stored_vars.stripIndex;
-          this._record_strip_image(player, typeof step === 'number' ? step : ai.onTry);
-        }
-        if (msg.tags.includes('game_over')) this._apply_game_over(player);
+        this._queue_responses(ai.name, ['strip'], [price, this.currency], step);
       }
     }
     // The last item still has value. Finish the hand and redeem any winnings first.
     if (settledWinner !== undefined && player.bettingFunds <= 0) {
       this._apply_game_over(player);
     }
-  }
-
-  _maybe_queue_debt_message(player: Player): void {
-    const owed = player.AI.owed ?? 0;
-    if (owed >= 0) {
-      return;
-    }
-    const last = this.debtNotified[player.AI.name];
-    if (last === owed) {
-      return;
-    }
-    this.debtNotified[player.AI.name] = owed;
-    const amount = Math.abs(owed);
-    this.queue_message(`${player.AI.name} is in debt (${this.currency}${amount}).`, '', ['debt']);
-    this._log('debt', { actor: player.AI.name, amount });
-  }
-
-  _update_debt_status(player: Player): void {
-    const ai = player.AI;
-    if (typeof ai.checkDebt === 'function') {
-      const money = ai.money ?? 0;
-      const owed = ai.owed ?? 0;
-      const needsUpdate = (money < 0 && owed !== money) || (money >= 0 && owed < 0);
-      if (needsUpdate) {
-        ai.checkDebt();
-      }
-    }
-    this._maybe_queue_debt_message(player);
   }
 
   _betting_complete(): boolean {
@@ -1059,6 +1006,15 @@ export class GameManager {
     this._complete_draw_phase();
   }
 
+  private get peeksLeft(): number {
+    return Math.max(0, MATCH_PEEKS - this.characters.reduce((n, p) => n + p.AI.drinksTotal, 0));
+  }
+
+  private acceptsDrink(target: Character): boolean {
+    return target.drinkPolicy === 'always' ||
+      (target.drinkPolicy === 'later' && target.excitement(this.playerExposure()) >= 0.55);
+  }
+
   _action_drink(player: Player, targetIndex?: number): boolean {
     const others = this._active_players().filter((p) => p !== player);
     const opponent = targetIndex === undefined && others.length === 1
@@ -1076,29 +1032,35 @@ export class GameManager {
     if (player.bettingFunds - player.AI.callOwed < DRINK_PRICE) {
       throw new Error('Insufficient funds for a drink.');
     }
-    player.AI.money -= DRINK_PRICE;
-    if (typeof player.AI.checkDebt === 'function') {
-      player.AI.checkDebt();
+    if (!this.acceptsDrink(target)) {
+      if (target.declinedDrink) throw new Error('That opponent has declined the offer.');
+      target.declinedDrink = true;
+      const reply = target.handleMsg('refuse');
+      if (reply.text) this._queue_ai_message(reply);
+      const reason = target.drinkPolicy === 'exotic' ? 'The bar does not stock that drink.'
+        : target.drinkPolicy === 'later' ? 'Try again when the stakes rise.' : 'No drinks for ' + target.name + '.';
+      this.queue_message(reason + ' No charge.', '', ['refuse']);
+      return false;
     }
-    this._maybe_queue_debt_message(player);
-    this._handle_debt_strip(player);
+    // Remember the actual card, never a slot which could later hold a different card.
+    const cards = target.cards.cards;
+    const peek = this.peeksLeft > 0 ? cards[Math.floor(Math.random() * cards.length)] : undefined;
+    player.AI.money -= DRINK_PRICE;
+    target.declinedDrink = false;
+    target.drinkCard = peek?.name ?? '';
     target.drankThisRound = true;
     target.drinksTotal += 1;
     target.consecutiveDrinks += 1;
     target.brashness = (target.baseBrashness ?? target.brashness ?? 0) + 2;
     this.queue_message(
-      `${player.AI.name} buys ${target.name} a drink (${this.currency}${DRINK_PRICE}).`,
+      `${player.AI.name} buys ${target.name} a drink (${this.currency}${DRINK_PRICE}).` +
+        (peek ? ` ${target.name} turns up the ${peek.name}.` : ' No more card flips this match.'),
       'drink',
       ['drink'],
       player.AI.name
     );
-    if (typeof target.handleMsg === 'function' && target.tipsyMessages?.length) {
-      try {
-        this._queue_ai_message(target.handleMsg('tipsy'));
-      } catch {
-        // ignore response failures
-      }
-    }
+    this._queue_ai_message(target.handleMsg('tipsy'));
+    this._handle_debt_strip(player);
     this._log('drink', { buyer: player.AI.name, target: target.name, total: target.drinksTotal });
     if (target.consecutiveDrinks >= 3) {
       this.queue_message(`${target.name} passes out after too many drinks.`, 'drink', ['drink']);
@@ -1107,6 +1069,8 @@ export class GameManager {
       const offset = (active.indexOf(opponent) - active.indexOf(player) + active.length) % active.length;
       if (offset < this.characters.length - this.numStayed) this.numStayed += 1;
       target.folded = true;
+      // Losing a seat out of turn has no equivalent in the trained betting tree.
+      this.betting.history = '?';
       this._apply_game_over(opponent);
       this._recalculate_call_owed();
       const remaining = this._active_players();
@@ -1140,12 +1104,12 @@ export class GameManager {
       const player = this.characters[seat]!;
       const award = share + (position < remainder ? 1 : 0);
       const netGain = award - player.AI.totalBet;
-      this._apply_payout(player, award);
       const result = winners.length > 1 ? 'splits the pot and receives' : 'wins the pot of';
       this.queue_message(
         `${player.AI.name} ${result} ${award}${this.currency} (net gain ${netGain}${this.currency})`,
         'end_round', ['win'], player.AI.name
       );
+      this._apply_payout(player, award);
       this._log('win', { winner: player.AI.name, pot: this.pot, award, netGain });
     }
     this._queue_responses(this.handWinners[0]!, ['win']);
@@ -1211,10 +1175,18 @@ export class GameManager {
       const ai = player.AI;
       const callOwed = ai.callOwed;
       const matched = ai.totalBet + callOwed;
+      const active = this._active_players();
       const msg = ai.processResponse(
         this.pot, this.gameStage, this.currency, this.setMax,
         Math.min(this.betCap, matched + this._available_raise()),
-        callOwed, this._active_players().length, this.numStayed, this.lastPot
+        callOwed, active.length, this.numStayed, this.lastPot,
+        {
+          seats: this.betting.seats,
+          history: this.betting.history,
+          alternate: this.betting.alternate[this.currentlyOn] ?? false,
+          humanActive: active.includes(this.characters[this.playerVar]!),
+          human: { ...this.betting.human },
+        }
       );
       this._queue_ai_message(msg);
       this._log('ai_decision', { actor: ai.name, tags: msg.tags, actions: msg.assoc_action });

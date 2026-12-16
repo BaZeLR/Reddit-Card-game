@@ -110,8 +110,8 @@ nav button {
 }
 nav button[aria-current] { color: var(--gold); border-color: currentColor; }
 section { padding: clamp(1rem, 2.3vw, 2rem); }
-section, label, #lines, fieldset { display: grid; min-width: 0; }
-section, #lines, fieldset { gap: 1rem; }
+section, label, #lines, #reactions, fieldset { display: grid; min-width: 0; }
+section, #lines, #reactions, fieldset { gap: 1rem; }
 section > button { justify-self: start; }
 label { font-size: .92rem; font-weight: 600; gap: .35rem; align-content: start; }
 label input, textarea, select { font-weight: 400; font-size: 1rem; }
@@ -126,6 +126,10 @@ input[type=range] {
   cursor: pointer;
 }
 .range { justify-content: space-between; }
+.strategies legend { padding-inline: .45rem; color: var(--gold); font-weight: 600; }
+.strategies .pair > div, .strategies .meter { display: grid; gap: .35rem; align-content: start; }
+#switch-rate-value { color: var(--gold); font-weight: 600; font-variant-numeric: tabular-nums; }
+#switchRate { display: block; min-height: 2rem; }
 .divider { padding-top: 1.15rem; margin-top: .25rem; border-top: 1px solid var(--stroke); }
 .divider + p, .pair + small { margin-top: -.5rem; }
 fieldset {
@@ -169,6 +173,7 @@ aside { display: grid; gap: 1.1rem; min-width: 0; }
   font: 2.1rem var(--serif);
 }
 .card p { margin-top: .25rem; color: #c4d9d0; font-size: .9rem; }
+#strategy-summary { color: var(--gold); }
 dl { display: flex; justify-content: space-around; gap: .5rem; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid #d1e2cc38; }
 dt { font-size: .8rem; color: #c4d9d0; }
 dd { font: 1.4rem/1.5 var(--serif); }

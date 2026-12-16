@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto';
 import { once } from 'node:events';
 import { createInterface } from 'node:readline';
 import { openMedia } from './mediaArchive';
+import { desktopStats } from './desktopStats';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs/promises';
@@ -23,20 +24,23 @@ type ActionRequest = {
   target?: number;
 };
 
-const games = new Map<string, GameManager>();
+type LocalGame = { manager: GameManager; hand: number };
+const games = new Map<string, LocalGame>();
 const saveDir = path.resolve(process.cwd(), 'local_saves');
 const saveFile = path.join(saveDir, 'poker_save.json');
 
 type LocalSaveFile = {
   id: string;
+  hand: number;
   payload: SerializedGame;
   savedAt: string;
 };
 
-async function writeSaveFile(gameId: string, manager: GameManager): Promise<void> {
+async function writeSaveFile(gameId: string, { manager, hand }: LocalGame): Promise<void> {
   const payload = serializeGame(manager);
   const record: LocalSaveFile = {
     id: gameId,
+    hand,
     payload,
     savedAt: new Date().toISOString(),
   };
@@ -53,6 +57,7 @@ async function readSaveFile(): Promise<LocalSaveFile | null> {
     }
     return {
       id: parsed.id ?? randomUUID(),
+      hand: parsed.hand ?? 1,
       payload: parsed.payload,
       savedAt: parsed.savedAt ?? new Date().toISOString(),
     };
@@ -87,6 +92,21 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.text());
 
+const stats = standalone ? desktopStats(saveDir) : null;
+if (stats) {
+  app.get('/desktop/stats', (_req, res) => {
+    res.set('Cache-Control', 'no-store').json(stats.flush());
+  });
+  app.post('/desktop/stats', (req, res) => {
+    const name = req.body?.playerName;
+    if (!req.is('application/json') || typeof name !== 'string' || name.length > 24) {
+      res.status(400).json({ message: 'Invalid player name.' });
+      return;
+    }
+    res.json(stats.flush(name.trim()));
+  });
+}
+
 app.get(['/opponents', '/api/opponents'], (_req, res) => {
   res.json(gameList);
 });
@@ -100,7 +120,7 @@ app.post(['/games', '/api/games'], (req, res) => {
     return;
   }
   const gameId = randomUUID();
-  games.set(gameId, manager);
+  games.set(gameId, { manager, hand: 0 });
   res.json({ id: gameId, state: manager.state() });
 });
 
@@ -111,12 +131,12 @@ app.post('/save', async (req, res) => {
     res.status(400).json({ status: 'error', message: 'gameId is required' });
     return;
   }
-  const manager = games.get(gameId);
-  if (!manager) {
+  const game = games.get(gameId);
+  if (!game) {
     res.status(404).json({ status: 'error', message: 'Game not found' });
     return;
   }
-  await writeSaveFile(gameId, manager);
+  await writeSaveFile(gameId, game);
   res.json({ status: 'ok', id: gameId });
 });
 
@@ -143,12 +163,12 @@ app.post('/load', async (_req, res) => {
   }
   const manager = deserializeGame(saved.payload);
   const gameId = saved.id ?? randomUUID();
-  games.set(gameId, manager);
+  games.set(gameId, { manager, hand: saved.hand });
   res.json({ status: 'ok', id: gameId, state: manager.state() });
 });
 
 app.get(['/games/:gameId', '/api/games/:gameId'], (req, res) => {
-  const manager = games.get(req.params.gameId ?? '');
+  const manager = games.get(req.params.gameId ?? '')?.manager;
   if (!manager) {
     res.status(404).json({ status: 'error', message: 'Game not found' });
     return;
@@ -157,31 +177,37 @@ app.get(['/games/:gameId', '/api/games/:gameId'], (req, res) => {
 });
 
 app.post(['/games/:gameId/mode', '/api/games/:gameId/mode'], (req, res) => {
-  const manager = games.get(req.params.gameId ?? '');
-  if (!manager) {
+  const gameId = req.params.gameId ?? '';
+  const game = games.get(gameId);
+  if (!game) {
     res.status(404).json({ status: 'error', message: 'Game not found' });
     return;
   }
+  const { manager } = game;
   const body = req.body as ChangeModeRequest;
   try {
     if (body?.mode !== 'start_round') {
       throw new Error('Unknown table command.');
     }
     manager.change_mode(body.mode);
+    game.hand++;
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Invalid table command.';
     res.status(400).json({ status: 'error', message });
     return;
   }
-  res.json({ id: req.params.gameId, state: manager.state() });
+  stats?.record(gameId, game.hand, manager);
+  res.json({ id: gameId, state: manager.state() });
 });
 
 app.post(['/games/:gameId/action', '/api/games/:gameId/action'], (req, res) => {
-  const manager = games.get(req.params.gameId ?? '');
-  if (!manager) {
+  const gameId = req.params.gameId ?? '';
+  const game = games.get(gameId);
+  if (!game) {
     res.status(404).json({ status: 'error', message: 'Game not found' });
     return;
   }
+  const { manager } = game;
   const body = req.body as ActionRequest;
   try {
     manager.poker_action(body.action, body.amount, body.indices, body.target);
@@ -190,11 +216,12 @@ app.post(['/games/:gameId/action', '/api/games/:gameId/action'], (req, res) => {
     res.status(400).json({ status: 'error', message });
     return;
   }
-  res.json({ id: req.params.gameId, state: manager.state() });
+  stats?.record(gameId, game.hand, manager);
+  res.json({ id: gameId, state: manager.state() });
 });
 
 app.post(['/games/:gameId/messages', '/api/games/:gameId/messages'], (req, res) => {
-  const manager = games.get(req.params.gameId ?? '');
+  const manager = games.get(req.params.gameId ?? '')?.manager;
   if (!manager) {
     res.status(404).json({ status: 'error', message: 'Game not found' });
     return;
@@ -231,9 +258,13 @@ if (media) {
 
 app.use(
   express.static(publicDir, {
-    fallthrough: true,
-    etag: false,
-    maxAge: 0,
+    // Allow revalidation of editable files. Keep common table assets warm across games.
+    setHeaders(res, file) {
+      const folder = path.relative(publicDir, file).split(path.sep)[0];
+      if (folder === 'cards' || folder === 'assets') {
+        res.setHeader('Cache-Control', 'private, max-age=300');
+      }
+    },
   })
 );
 
@@ -247,6 +278,12 @@ if (standalone) {
   // The launcher owns this pipe. Closing it also stops the server if the launcher is killed.
   process.stdin.on('end', () => server.close());
   process.stdin.resume();
+} else if (process.env.POKER_BOT_TRIAL === '1') {
+  app.get('/trial', (_request, response) => {
+    response.set('Cache-Control', 'no-store').sendFile(path.join(project, 'dist/bot-review/index.html'));
+  });
+  const port = Number(process.env.LOCAL_PORT ?? 3178);
+  app.listen(port, '127.0.0.1', () => console.log('http://127.0.0.1:' + port + '/trial'));
 } else {
   app.listen(Number(process.env.LOCAL_PORT ?? 3000));
 }

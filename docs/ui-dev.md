@@ -165,7 +165,9 @@ File: `src/client/public/static/app.js`
 
 ### Opponent media
 - Local assets live under `src/client/public/opponents/`.
-- Opponent responses returned by `/opponents` can include full GitHub URLs for media.
+- The roster uses same-origin paths. Builds restore shared media from the local Git checkout. See [Development checkout](../README.md#development-checkout) for the separate artwork.
+- After age confirmation the picker loads nine portraits at a time and prepares the deck and table in the background. Picking a table prepares the next image for the selected seat and one round clip. Data Saver disables speculative loading.
+- The local server caches common cards and table assets for five minutes. Editable art revalidates on reuse. Encrypted package media keeps its existing no-store policy.
 - `Vicki/`
   - `Vportrait.png`
   - `V_images/V1.png` through `V6.png`

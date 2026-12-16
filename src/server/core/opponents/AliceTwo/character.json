@@ -2,6 +2,13 @@
   "id": "AliceTwo",
   "name": "Alice Two",
   "brashness": 0,
+  "skill": "casual",
+  "bluff": -1,
+  "strategy": "equity",
+  "alternateStrategy": "mirror",
+  "switchRate": 20,
+  "verbosity": "quiet",
+  "lewdness": "reserved",
   "currency": "Money",
   "portrait": "portrait.png",
   "openingMedia": "1.png",
@@ -124,13 +131,45 @@
     "oppStrip": [
       "You know the deal..."
     ],
-    "tipsy": [],
+    "tipsy": [
+      "Oh, thanks! Is it supposed to tingle?",
+      "You bought me one? I guess a sip won't hurt..."
+    ],
     "triumph": [
       "Do you mind turning around a little before you go?"
     ],
     "out": [
       "I love this thing~!"
+    ],
+    "flirt": [
+      "Could you turn a little? For me?",
+      "I guess I get to look now... right?"
+    ],
+    "mock": [
+      "Wait, am I actually better at this than you?",
+      "And I thought I'd be the one losing everything!"
+    ],
+    "aroused": [
+      "Oh... stay like that a second. Please?",
+      "I was going to look away. Then you took that off."
+    ],
+    "turnedOn": [
+      "I think you can tell how hot I'm getting...",
+      "Oh! My heart's going so fast. You did that."
+    ],
+    "drunk": [
+      "Another? Woohoo! Wait, why did I yell?",
+      "Thanks... I think I'd better put this down with both hands."
+    ],
+    "physical": [
+      "Oh! I guess you really do like playing with me...",
+      "Is that because of me? I was hoping it was."
+    ],
+    "refuse": [
+      "Oh, thanks, but I don't drink. I get dizzy enough playing!",
+      "I never drink. Can I still say cheers with water?"
     ]
   },
-  "scenarios": []
+  "scenarios": [],
+  "drinkPolicy": "never"
 }

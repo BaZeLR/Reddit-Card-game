@@ -75,14 +75,18 @@
           <button id="add-opponent" type="button" class="hidden" aria-haspopup="dialog" aria-controls="add-opponent-guide">
             <span aria-hidden="true">＋</span> Add opponent
           </button>
+          <button id="desktop-quit" class="hidden" type="button">Quit game</button>
         </div>
       </div>
       <div id="opponent-grid" class="opponent-grid"></div>
-      <nav id="opponent-pages" class="hidden" aria-label="Table pages">
-        <button type="button" id="previous-page" aria-controls="opponent-grid">Previous</button>
-        <span id="table-page" aria-live="polite"></span>
-        <button type="button" id="next-page" aria-controls="opponent-grid">Next</button>
-      </nav>
+      <div class="table-footer">
+        <div id="desktop-record" class="hidden" role="status" aria-label="Your record on this PC"></div>
+        <nav id="opponent-pages" class="hidden" aria-label="Table pages">
+          <button type="button" id="previous-page" aria-controls="opponent-grid">Previous</button>
+          <span id="table-page" aria-live="polite"></span>
+          <button type="button" id="next-page" aria-controls="opponent-grid">Next</button>
+        </nav>
+      </div>
     </section>
 
     <dialog id="add-opponent-guide" aria-labelledby="add-opponent-title">
@@ -152,6 +156,11 @@
                 <span class="btn-icon btn-icon--sound" aria-hidden="true"></span>
                 <span class="sound-label">Sound: On</span>
               </button>
+              <select id="table-pace" class="settings-toggle settings-action hidden" aria-label="Table pace" title="Change how long each line stays on screen">
+                <option value="normal">Pace · Normal</option>
+                <option value="quick">Pace · Quick</option>
+                <option value="relaxed">Pace · Relaxed</option>
+              </select>
               <button id="settings-save" class="settings-toggle settings-action" type="button">
                 <span class="btn-icon btn-icon--save" aria-hidden="true"></span>
                 Save game
@@ -160,7 +169,7 @@
                 <span class="btn-icon btn-icon--load" aria-hidden="true"></span>
                 Load game
               </button>
-              <button id="settings-inventory" class="settings-toggle settings-action" type="button">
+              <button id="settings-inventory" class="settings-toggle settings-action" type="button" aria-haspopup="dialog" aria-controls="inventory-modal">
                 <span class="btn-icon btn-icon--inventory" aria-hidden="true"></span>
                 Player inventory
               </button>
@@ -183,7 +192,7 @@
               Drink for
               <select id="drink-target" aria-label="Drink recipient"></select>
             </label>
-            <button data-action="drink">Buy drink (50)</button>
+            <button data-action="drink">Buy drink</button>
           </div>
           <div class="buttons secondary">
             <div class="button-row">
@@ -198,11 +207,19 @@
         <div class="bet-alert__message"></div>
       </div>
       <div id="controls-scrim" class="controls-scrim hidden" aria-hidden="true"></div>
-      <div id="inventory-modal" class="resume-modal hidden" role="dialog" aria-modal="true">
+      <div id="inventory-modal" class="resume-modal hidden" role="dialog" aria-modal="true" aria-labelledby="inventory-title">
         <div class="resume-card inventory-card">
-          <h3>Inventory</h3>
-          <p id="inventory-line" class="resume-line">Items remaining: -</p>
-          <div id="inventory-items" class="inventory-items"></div>
+          <div class="inventory-header">
+            <h3 id="inventory-title">Inventory</h3>
+            <select id="inventory-seat" aria-label="Player inventory"></select>
+          </div>
+          <dl class="inventory-totals">
+            <div><dt>Cash</dt><dd id="inventory-cash"></dd></div>
+            <div><dt>Worn value</dt><dd id="inventory-worn"></dd></div>
+            <div><dt>Total available</dt><dd id="inventory-funds"></dd></div>
+          </dl>
+          <p id="inventory-line" aria-live="polite"></p>
+          <ol id="inventory-items" class="inventory-items" aria-label="Items in removal order"></ol>
           <div class="resume-actions">
             <button id="inventory-close" class="resume-button resume-button--resume" type="button">Close</button>
           </div>

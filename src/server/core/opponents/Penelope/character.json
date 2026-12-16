@@ -3,6 +3,13 @@
   "name": "Penelope",
   "currency": "Money",
   "brashness": 1,
+  "skill": "regular",
+  "bluff": 2,
+  "strategy": "counter",
+  "alternateStrategy": "mirror",
+  "switchRate": 35,
+  "verbosity": "chatty",
+  "lewdness": "bold",
   "portrait": "rich/portrait.png",
   "openingMedia": "rich/1.png",
   "intro": "",
@@ -336,13 +343,45 @@
       "Get that shit outta Penny's kingdom! Yeah!",
       "How you like it? How you like getting kicked in the butt?"
     ],
-    "tipsy": [],
+    "tipsy": [
+      "Free booze? Gracias, amigo.",
+      "Cheers. That'll strip the paint off a Bureau cruiser."
+    ],
     "triumph": [
       "Next time don't mess with a ninja, amigo!"
     ],
     "out": [
       "Whatever it is, don't stop."
+    ],
+    "flirt": [
+      "Slow it down, amigo. Gimme the deluxe edition.",
+      "C'mere. Cyberninja inspection."
+    ],
+    "mock": [
+      "Stripped and... out-chipped! Yeah, nailed it.",
+      "Another layer down. Nice defense, genius."
+    ],
+    "aroused": [
+      "Daaamn. Zoom in. Enhance.",
+      "Ay, caramba. Penny likes what Penny sees."
+    ],
+    "turnedOn": [
+      "I'm horny. That's classified, dick.",
+      "Mierda. My pulse just redlined."
+    ],
+    "drunk": [
+      "Two on you. Now I've got built-in motion blur.",
+      "Otra vez? Shit. Where's the off switch for gravity?"
+    ],
+    "physical": [
+      "Target acquired. Hard to miss, amigo.",
+      "Dude. Your dick just blew your cover."
+    ],
+    "refuse": [
+      "Stand by, amigo. Penny wants some action first.",
+      "Rain check. Let's raise the stakes a little."
     ]
   },
-  "scenarios": []
+  "scenarios": [],
+  "drinkPolicy": "always"
 }

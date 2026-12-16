@@ -1,6 +1,12 @@
 # Poker flow and accounting audit
 
-## Current behavior after the three-seat update
+## Current wallet and wardrobe
+
+The [wallet regressions](../tests/wardrobe-wallet.test.ts) reproduce the Janet After Dark hand through legal bets. Both seats start with 200. The human has six items worth 100 each, Janet has three. Their combined starting value is 1,300. With 15 in the pot, the human has 57 cash and 300 worn. Janet has 628 cash and 300 worn. Together with the pot that still totals 1,300. The old display showed −243 because it left out the full value of the three items already converted.
+
+The same tests cover a 110 payout, uneven item prices, saved hands, restored artwork and final elimination. The [wallet rules](game-flow.md#7-wallet-wardrobe-and-buybacks) describe the current state and player display. The earlier audits below record how previous versions worked.
+
+## Three-seat checks
 
 The [live game flow](game-flow.md) describes both duels and the Neumono table. The [design notes](../src/Dev%20doc%20reddit%20poker.txt) specify full-pot payouts, splits on exact ties, ace-low straights and 100 credit per standard item. The [rules panel](../src/client/public/assets/rules.jpg) illustrates rankings only.
 
@@ -9,7 +15,7 @@ The [Neumono tests](../tests/neumono.test.ts) cover these accounting examples.
 - Each seat starts with 200 ZenY. Three antes of 5 put 15 in the pot. If Polo bets 20 and both rivals call, the pot reaches 75. A win for Polo leaves balances of 250, 175 and 175.
 - After Rokoa opens for 10, Polo raises by 15. Polo pays 25. Pilon owes 25 and Rokoa owes 15. With antes, all three have contributed 30 each when the draw starts.
 - With Pilon dealing, Polo folds and both rivals tie for the 15-chip pot. Rokoa sits to the dealer's left and gets 8. Pilon gets 7. The resulting balances are 195, 202 and 203.
-- A drink for Rokoa costs Polo 50 outside the pot. Both opponents' cards stay hidden. A JSON round trip preserves pending draw order and drink effects. Older saves cannot restore a card peek. The total after settlement is 550.
+- Rokoa accepts a drink for 50 outside the pot. The first two accepted drinks in a match each expose one card from the recipient. The total after settlement with one purchase is 550. Pilon declines for free. The [reaction tests](../tests/table-reactions.test.ts) verify refusal, reconsideration, save and draw behavior, replacement privacy and the shared limit.
 - Eliminated opponents skip later deals and antes. A human loss after the final payout ends the game even when both rivals remain. Tests cover folds, showdowns, partial redemption of the last item, old saves and rejection of further deals.
 
 The local and Devvit routes reject direct showdown commands. Starting another hand during betting is also rejected. The betting cap includes the ante and prior contributions. The [character runtime tests](../tests/character-runtime.test.ts) cover wardrobe credit and reactions. The [save format](../src/server/reddit_game_store.ts) preserves the remaining draw order in new saves. Older saves lack enough information to recover every pending seat.

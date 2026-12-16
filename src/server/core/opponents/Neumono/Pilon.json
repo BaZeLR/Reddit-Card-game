@@ -3,6 +3,13 @@
   "name": "Pilon",
   "currency": "ZenY",
   "brashness": -2,
+  "skill": "expert",
+  "bluff": -2,
+  "strategy": "equity",
+  "alternateStrategy": "cfr",
+  "switchRate": 25,
+  "verbosity": "normal",
+  "lewdness": "reserved",
   "portrait": "rich/portrait.png",
   "openingMedia": "rich/p3-1.png",
   "intro": "",
@@ -131,13 +138,45 @@
       "One article, please.",
       "Just one piece, for {0}."
     ],
-    "tipsy": [],
+    "tipsy": [
+      "Thank you, Polo. To the fine company at this table.",
+      "How kind. I shall sip it slowly. Well, that was the plan."
+    ],
     "triumph": [
       "Well, I seem to have won the entire table. How very sporting of you."
     ],
     "out": [
       "Oh no, I lost everything forever!"
+    ],
+    "flirt": [
+      "Polo, may I offer you my side of the table for the occasion?",
+      "Do take your time, Polo. It's only sporting."
+    ],
+    "mock": [
+      "A remarkably expensive way to get comfortable, Polo.",
+      "One article at a time, please. I do enjoy a long game."
+    ],
+    "aroused": [
+      "Polo, I owe you an apology. I quite forgot to look away.",
+      "I was about to offer you some privacy. What a dreadful idea."
+    ],
+    "turnedOn": [
+      "Goodness, Polo. I can feel my ears getting warm.",
+      "I admit it, Polo. You've quite set my heart racing."
+    ],
+    "drunk": [
+      "A second? Thank you, Polo. I'll spare you the speech this time.",
+      "Two drinks, and I'm suddenly very fond of everyone here."
+    ],
+    "physical": [
+      "Polo, your composure seems to be coming off with the rest.",
+      "How gracefully you part with your things, Polo."
+    ],
+    "refuse": [
+      "I never drink, Polo. I do appreciate the offer.",
+      "Water suits me, thank you. I make quite enough slips sober."
     ]
   },
-  "scenarios": []
+  "scenarios": [],
+  "drinkPolicy": "never"
 }

@@ -11,7 +11,17 @@ const lists = { items: 'item', rules: 'rule', endings: 'transition' };
 let sourceId = '';
 let roster = [];
 let paths;
-const dialogue = {
+let template;
+const strategies = {
+  cfr: ['Mixed play', 'Varies bets, calls and folds to keep you guessing.'],
+  equity: ['Equity', 'Weighs the chance of winning against the price of a call.'],
+  mirror: ['Mirror', 'Echoes the betting habits you show at the table.'],
+  counter: ['Counter', 'Looks for ways to exploit your betting habits.'],
+};
+for (const select of [byId('strategy'), byId('alternateStrategy')]) {
+  for (const [value, [title]] of Object.entries(strategies)) select.add(new Option(title, value));
+}
+const tableTalk = {
   shuffle: 'Shuffling cards',
   deal: 'Dealing cards',
   bet: 'Bet',
@@ -25,15 +35,25 @@ const dialogue = {
   win: 'Win a hand',
   lose: 'Lose a hand',
   oppFold: 'Other player folds',
-  oppStrip: 'Other player removes an item',
-  tipsy: 'Tipsy',
   triumph: 'Win the game',
   out: 'Farewell after the last item',
   pot: 'Pot carries over',
 };
+const reactions = {
+  oppStrip: 'Other player removes an item',
+  flirt: 'Flirt as you undress',
+  mock: 'Mock your loss',
+  aroused: 'Like what they see',
+  physical: 'Notice your arousal',
+  turnedOn: 'Admit their own arousal',
+  tipsy: 'First drink',
+  drunk: 'Later drinks',
+  refuse: 'Decline or request a special order',
+};
+const dialogue = { ...tableTalk, ...reactions };
+const originalLines = new Set([...Object.keys(tableTalk), 'oppStrip', 'tipsy']);
 const hints = {
   pot: 'Reserved for a hand without a winner.',
-  oppStrip: '{0} item value · {1} currency',
   bet: '{0} amount · {1} currency',
   raise: '{0} amount · {1} currency',
   newCards: '{0} number of cards',
@@ -57,13 +77,13 @@ function showSection(id) {
   }
 }
 
-function buildDialogue() {
+function buildDialogue(container, group) {
   let pair;
-  for (const [index, [key, title]] of Object.entries(dialogue).entries()) {
+  for (const [index, [key, title]] of Object.entries(group).entries()) {
     if (index % 2 === 0) {
       pair = document.createElement('div');
       pair.className = 'pair';
-      byId('lines').append(pair);
+      container.append(pair);
     }
     const label = document.createElement('label');
     label.textContent = title;
@@ -129,11 +149,11 @@ function render(data, original = '') {
     ? 'Working on a copy. Change the ID and display name to create a new character. Previews use the original folder. Copy media files to the new folder separately.'
     : copyHint;
   for (const field of byId('profile').querySelectorAll('[name]')) {
-    field.value = data[field.name] ?? '$';
+    field.value = data[field.name] ?? template[field.name];
     field.setCustomValidity('');
   }
-  for (const key of Object.keys(dialogue))
-    editor.elements[key].value = data.dialogue[key].join('\n');
+  const lines = { ...template.dialogue, ...data.dialogue };
+  for (const key of Object.keys(dialogue)) editor.elements[key].value = lines[key].join('\n');
   byId('items').replaceChildren();
   byId('rules').replaceChildren();
   byId('endings').replaceChildren();
@@ -141,7 +161,7 @@ function render(data, original = '') {
   for (const rule of data.scenarios) appendRow(byId('rules'), rule);
   for (const step of data.ending ?? []) appendRow(byId('endings'), step);
   updateRows();
-  const firstLine = Object.keys(dialogue).find((key) => data.dialogue[key].length);
+  const firstLine = Object.keys(dialogue).find((key) => lines[key].length);
   eventSelector.value = !data.intro && firstLine ? firstLine : 'intro';
   showSection('profile');
   updatePreview();
@@ -181,8 +201,14 @@ function previewLine() {
   const choices = Object.hasOwn(dialogue, key) ? alternatives(input) : [input.value.trim()];
   const line = choices.length ? choices[variant % choices.length] : '';
   const currency = editor.elements.currency.value.trim() || '$';
+  const item = [100, currency];
   const sample = {
-    oppStrip: [100, currency],
+    oppStrip: item,
+    flirt: item,
+    mock: item,
+    aroused: item,
+    physical: item,
+    turnedOn: item,
     bet: [25, currency],
     raise: [50, currency],
     newCards: [3],
@@ -197,7 +223,9 @@ function previewLine() {
 }
 
 function updatePreview() {
-  const { id, name, brashness, currency } = fields(byId('profile'));
+  const { id, name, brashness, bluff, currency, strategy, alternateStrategy, switchRate } = fields(
+    byId('profile')
+  );
   const style = brashness > 0 ? 'Bold' : brashness < 0 ? 'Cautious' : 'Balanced';
   const rating = brashness > 0 ? '+' + brashness : String(brashness);
   byId('display').textContent = name || 'Unnamed opponent';
@@ -209,8 +237,20 @@ function updatePreview() {
         .join('')
         .toUpperCase()
     : '♠';
-  byId('personality').textContent = style + ' · ' + rating;
+  byId('personality').textContent =
+    style + ' · ' + rating + ' · ' + editor.elements.skill.selectedOptions[0].text;
   byId('rating').value = rating;
+  byId('bluff-rating').value = bluff > 0 ? '+' + bluff : String(bluff);
+  const [primary, primaryHint] = strategies[strategy];
+  const [alternate, alternateHint] = strategies[alternateStrategy];
+  byId('strategy-hint').textContent = primaryHint;
+  byId('alternate-hint').textContent = alternateHint;
+  byId('switch-rate-value').value = switchRate + '%';
+  byId('switchRate').setAttribute('aria-valuetext', switchRate + '%');
+  byId('strategy-summary').textContent =
+    switchRate === 0 || switchRate === 100 || strategy === alternateStrategy
+      ? (switchRate === 100 ? alternate : primary) + ' every hand'
+      : primary + ' ' + (100 - switchRate) + '% · ' + alternate + ' ' + switchRate + '%';
   const validId = /^[A-Z][A-Za-z0-9]{0,39}$/.test(id);
   const targetId = validId ? id : '{ID}';
   const folder = paths.media.replace('{ID}', targetId);
@@ -262,6 +302,14 @@ function checkDraft(data) {
     typeof (data.currency ?? '$') === 'string' &&
     Number.isInteger(data.brashness) &&
     Math.abs(data.brashness) <= 5 &&
+    Array.from(byId('profile').querySelectorAll('select')).every(
+      (select) =>
+        data[select.name] === undefined ||
+        Array.from(select.options).some((option) => option.value === data[select.name])
+    ) &&
+    (data.bluff === undefined || (Number.isInteger(data.bluff) && Math.abs(data.bluff) <= 2)) &&
+    (data.switchRate === undefined ||
+      (Number.isInteger(data.switchRate) && data.switchRate >= 0 && data.switchRate <= 100)) &&
     Array.isArray(data.wardrobe) &&
     data.wardrobe.length &&
     data.wardrobe.every(
@@ -272,8 +320,9 @@ function checkDraft(data) {
         data.ending.every((step) => strings(step, ['line', 'media'])))) &&
     Object.keys(dialogue).every(
       (key) =>
-        Array.isArray(data.dialogue?.[key]) &&
-        data.dialogue[key].every((line) => typeof line === 'string')
+        (!originalLines.has(key) && data.dialogue?.[key] === undefined) ||
+        (Array.isArray(data.dialogue?.[key]) &&
+          data.dialogue[key].every((line) => typeof line === 'string'))
     ) &&
     Array.isArray(data.scenarios) &&
     data.scenarios.every(
@@ -502,11 +551,12 @@ async function init() {
     paths = await locations.json();
     if (paths.standalone) {
       byId('artHint').textContent =
-        'After creation, choose “Open characters folder” from the game’s tray menu.';
+        'After creating the character, copy the Art folder path below and paste it into File Explorer.';
     }
-    const template = await response.json();
+    template = await response.json();
     checkDraft(template);
-    buildDialogue();
+    buildDialogue(byId('lines'), tableTalk);
+    buildDialogue(byId('reactions'), reactions);
     render(template);
     document.querySelector('main').hidden = false;
     for (const button of document.querySelectorAll('header button')) button.disabled = false;

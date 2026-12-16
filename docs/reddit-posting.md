@@ -1,8 +1,12 @@
 # Sharing Poker Lounge on Reddit
 
-Open the playable **Poker Lounge · Strip Poker (18+)** post in [r/FanzAndCreators](https://www.reddit.com/r/FanzAndCreators/new/) and use **Share → Copy link**. Check that another signed-in adult account can play from the link before promoting it. A moderator can create a missing post from the community menu with **Create a Poker Lounge post (18+)**. An upgrade alone updates the installation.
+Share the existing [Poker Nights game post in r/FanzAndCreators](https://www.reddit.com/r/FanzAndCreators/comments/1yl1011/poker_nights/). The post still carries its original title. Check that another signed-in adult account can play from the link before promoting it. A moderator can create a missing post from the community menu with **Create a Poker Lounge post (18+)**. Upgrading the app keeps existing posts in place.
 
 Use the direct post link in an NSFW submission. Keep the development playtest URL for testing. A separate installation in another subreddit needs its moderators and an eligible app version. See the [Devvit launch guide](https://developers.reddit.com/docs/guides/launch/launch-guide).
+
+## App Directory
+
+The [public listing text](reddit-app.md) is the README for the Reddit submission. It covers the adult content, the automatic NSFW post on installation, fictional stakes, saves, the optional public leaderboard and community statistics. Keep the project README and private release record outside the submission.
 
 ## Where to share
 
@@ -14,12 +18,14 @@ Community rules can change. Check them before posting. A subreddit accepting adu
 
 ## Draft for an adult gaming community
 
+Check the installed version against the [Reddit release notes](../CHANGELOG.md#reddit-v0038). Add the playable link, accurate review information and any required artwork disclosures before posting. The copy starts below.
+
 **Poker Lounge — Five-card draw with 17 duels and a three-seat table**
 
 I’m one of the creators of Poker Lounge, an 18+ strip poker game you can play on Reddit. Each opponent has a distinct betting style, dialogue and wardrobe. At the Neumono table you play as Polo against Pilon and Rokoa.
 
-The Hall of Fame update gives you one point for every different table you beat. You can track your progress privately or join the public top ten. A rematch gives you another shot at a table you lost.
+The wallet now shows cash. Open **Settings → Player inventory** to see what each player is wearing, what each item is worth and how much they can still bet. The game names the item when it comes off. Win a pot and you’ll automatically buy back what you can afford.
 
-Version 0.0.37.75 · Reddit · Adult card game · Developer announcement
+The Hall of Fame still awards one point for every different table you beat. Track your progress privately or join the public top ten.
 
-Before posting, add the direct playable link, accurate review information and any required disclosure of AI-assisted artwork. Remove this instruction from the post.
+Version 0.0.39 · Reddit · Adult card game · Developer announcement

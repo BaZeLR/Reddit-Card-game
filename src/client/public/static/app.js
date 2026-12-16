@@ -12,6 +12,7 @@ const tablePage = document.getElementById("table-page");
 const tableChoice = document.getElementById("table-choice");
 const choicePrompt = tableChoice.textContent;
 const tablesPerPage = 9;
+const cardBack = "/cards/backred.png";
 let currentPage = 0;
 const startButton = document.getElementById("start-game");
 const playerNameInput = document.getElementById("player-name-input");
@@ -56,11 +57,13 @@ const rulesClose = document.getElementById("rules-close");
 const settingsButton = document.getElementById("settings-button");
 const settingsPanel = document.getElementById("settings-panel");
 const soundToggle = document.getElementById("sound-toggle");
+const tablePace = document.getElementById("table-pace");
 const settingsSave = document.getElementById("settings-save");
 const settingsLoad = document.getElementById("settings-load");
 const settingsQuit = document.getElementById("settings-quit");
 const settingsInventory = document.getElementById("settings-inventory");
 const inventoryModal = document.getElementById("inventory-modal");
+const inventorySeat = document.getElementById("inventory-seat");
 const inventoryLine = document.getElementById("inventory-line");
 const inventoryItems = document.getElementById("inventory-items");
 const inventoryClose = document.getElementById("inventory-close");
@@ -169,10 +172,59 @@ sceneArt.onload = () => {
   sections.game.style.setProperty("--art-ratio", sceneArt.naturalHeight / sceneArt.naturalWidth);
 };
 
-function setMediaWindowMedia(mediaSrc) {
+// Decoding ahead is optional. A cache miss or a failed download must never hold up a deal.
+const tableArt = [];
+const upcomingArt = new Map();
+
+function prepareImage(src) {
+  const image = new Image();
+  image.fetchPriority = "low";
+  image.decoding = "async";
+  image.src = src;
+  return image;
+}
+
+function prepareTable() {
+  if (tableArt.length || navigator.connection?.saveData) return;
+  // Always warm the same deck, independent of the cards dealt to any player.
+  const paths = [cardBack, "/assets/table only.png", "/assets/rpg_message_bg.jpg"];
+  for (const suit of ["clubs", "diamonds", "hearts", "spades"]) {
+    for (let value = 2; value <= 14; value++) paths.push(cardImagePath({ suit, value }));
+  }
+  // Limit concurrent requests so portraits and game actions can take priority.
+  async function loadImages() {
+    while (paths.length) {
+      const image = prepareImage(paths.shift());
+      tableArt.push(image);
+      await image.decode().catch(() => {});
+    }
+  }
+  for (let i = 0; i < 4; i++) loadImages();
+}
+
+function prepareNextArt(profile, step) {
+  if (!profile || navigator.connection?.saveData) return;
+  const next = resolveMediaSrc(profile.media?.[step + 1]);
+  if (!next || next === profile.media[step] || !next.match(/\.(png|jpe?g|webp|avif|gif)$/i)) {
+    upcomingArt.delete(profile.name);
+    return;
+  }
+  if (upcomingArt.get(profile.name)?.getAttribute("src") === next) return;
+  const image = prepareImage(next);
+  upcomingArt.set(profile.name, image);
+  image.decode().catch(() => {});
+}
+
+function setMediaWindowMedia(mediaSrc, portrait = cardBack) {
   if (!mediaWindow) return;
   const resolved = resolveMediaSrc(mediaSrc);
   const isVideo = resolved?.toLowerCase().endsWith(".mp4");
+  function useFallback() {
+    if (this.getAttribute("src") !== resolved) return;
+    const fallback = resolveMediaSrc(portrait);
+    if (fallback && fallback !== resolved) setMediaWindowMedia(fallback);
+    else setMediaWindowMedia(resolved === cardBack ? null : cardBack);
+  }
   if (!resolved || isVideo) {
     sceneArt.removeAttribute("src");
     sections.game.classList.remove("duel-art");
@@ -191,6 +243,7 @@ function setMediaWindowMedia(mediaSrc) {
     if (video) {
       mediaWindow.style.backgroundImage = "none";
       if (video.getAttribute("src") !== resolved) {
+        video.onerror = useFallback;
         video.src = resolved;
         video.currentTime = 0;
       }
@@ -205,7 +258,10 @@ function setMediaWindowMedia(mediaSrc) {
       opponentVideoEl.removeAttribute("src");
       opponentVideoEl.load();
     }
-    if (sceneArt.getAttribute("src") !== resolved) sceneArt.src = resolved;
+    if (sceneArt.getAttribute("src") !== resolved) {
+      sceneArt.onerror = useFallback;
+      sceneArt.src = resolved;
+    }
     mediaWindow.style.backgroundImage = `url('${resolved}')`;
   }
 }
@@ -266,18 +322,19 @@ function pickNewRoundVideo() {
   return previousRoundVideo;
 }
 
+function prepareRoundVideo() {
+  if (!mediaWindow || stopRoundVideo || navigator.connection?.saveData) return;
+  const video = ensureNewRoundVideoEl();
+  if (!video.hasAttribute("src")) video.src = pickNewRoundVideo();
+}
+
 function playNewRoundVideo() {
   if (!mediaWindow || !NEW_ROUND_VIDEOS.length || stopRoundVideo) {
     return Promise.resolve(false);
   }
   const video = ensureNewRoundVideoEl();
-  const src = pickNewRoundVideo();
-  if (!video || !src) {
-    return Promise.resolve(false);
-  }
+  if (!video.hasAttribute("src") || video.error) video.src = pickNewRoundVideo();
   video.classList.add("is-visible");
-  video.src = src;
-  video.currentTime = 0;
   return new Promise((resolve) => {
     const finish = (played = false) => {
       if (stopRoundVideo !== finish) return;
@@ -306,76 +363,38 @@ function isBigBet(amount, state) {
   return amount >= threshold;
 }
 
-function getAnteIndexFromTags(tags) {
-  if (!Array.isArray(tags)) return null;
-  for (const tag of tags) {
-    if (typeof tag === "string" && tag.startsWith("ante_")) {
-      const idx = Number(tag.slice(5));
-      return Number.isFinite(idx) ? idx : null;
-    }
-  }
-  return null;
-}
-
-function anteAmount(state) {
-  const first = state?.messageQueue?.find((message) => message.tags?.includes("ante"));
-  const amount = first?.tags.find((tag) => tag.startsWith("pot_"));
-  return amount ? Number(amount.slice(4)) : state?.ante ?? 0;
+function anteTag(tags, prefix) {
+  const tag = tags.find((value) => value.startsWith(prefix));
+  return tag ? Number(tag.slice(prefix.length)) : null;
 }
 
 function setupAnteVisual(state, messages) {
-  if (anteVisualActive) return;
-  const ante = Number(anteAmount(state));
-  if (!Number.isFinite(ante) || ante <= 0) return;
-  const counts = new Map();
-  let total = 0;
-  for (const msg of messages) {
-    if (!Array.isArray(msg.tags) || !msg.tags.includes("ante")) continue;
-    total += 1;
-    const idx = getAnteIndexFromTags(msg.tags);
-    if (Number.isFinite(idx)) {
-      counts.set(idx, (counts.get(idx) || 0) + 1);
-    }
-  }
-  if (total === 0) return;
-  if (!counts.size) {
-    for (let i = 0; i < state.characters.length; i += 1) {
-      counts.set(i, 1);
-    }
-  }
+  const antes = messages.filter((msg) => msg.tags?.includes("ante"));
+  if (!antes.length) return;
+  // The response may also contain conversions and bets made after the ante.
   anteVisualActive = true;
-  anteVisualRemaining = total;
-  const basePot = Number(state.pot ?? 0);
-  anteVisualPot = Math.max(0, basePot - ante * total);
-  anteVisualMoney = state.characters.map((player, idx) => {
-    const base = Number(player?.money ?? 0);
-    const add = counts.get(idx) || 0;
-    return base + ante * add;
-  });
+  anteVisualRemaining = antes.length;
+  anteVisualPot = 0;
+  anteVisualMoney = state.characters.map((seat) => seat.money);
+  for (const { tags } of antes) {
+    const seat = anteTag(tags, "ante_");
+    if (seat === null) continue;
+    const amount = anteTag(tags, "pot_") ?? state.ante;
+    anteVisualMoney[seat] = anteTag(tags, "cashBefore_") ?? anteVisualMoney[seat] + amount;
+  }
 }
 
 function applyAnteVisualStep(msg, state) {
-  if (!anteVisualActive) return;
-  if (!Array.isArray(msg.tags) || !msg.tags.includes("ante")) return;
-  const ante = Number(anteAmount(state));
-  if (!Number.isFinite(ante) || ante <= 0) return;
-  if (!Array.isArray(anteVisualMoney)) return;
-  const idx = getAnteIndexFromTags(msg.tags);
-  if (Number.isFinite(idx) && anteVisualMoney[idx] !== undefined) {
-    anteVisualMoney[idx] -= ante;
+  if (!anteVisualActive || !msg.tags?.includes("ante")) return;
+  const seat = anteTag(msg.tags, "ante_");
+  const amount = anteTag(msg.tags, "pot_") ?? state.ante;
+  if (seat !== null) {
+    anteVisualMoney[seat] = anteTag(msg.tags, "cashAfter_") ?? anteVisualMoney[seat] - amount;
   }
-  if (Number.isFinite(anteVisualPot)) {
-    anteVisualPot += ante;
-  }
-  anteVisualRemaining = Math.max(anteVisualRemaining - 1, 0);
-  if (anteVisualRemaining === 0) {
-    anteVisualActive = false;
-    anteVisualPot = null;
-    anteVisualMoney = null;
-  }
-  if (currentState) {
-    renderState(currentState);
-  }
+  anteVisualPot += amount;
+  anteVisualRemaining -= 1;
+  document.getElementById("pot").textContent = anteVisualPot;
+  renderSeats(state);
 }
 
 function playSfxForMessage(msg, state) {
@@ -488,59 +507,42 @@ function toggleSettingsPanel(force) {
 }
 
 function closeInventoryModal() {
-  if (inventoryModal) {
-    inventoryModal.classList.add("hidden");
-  }
+  inventoryModal.classList.add("hidden");
+  settingsButton.focus();
 }
 
 function openInventoryModal() {
-  if (!inventoryModal) return;
-  const player = currentState?.characters?.[0];
-  if (inventoryLine) {
-    if (!player) {
-      inventoryLine.textContent = "No inventory data available.";
-    } else {
-      const items = Array.isArray(player.wardrobeItems) ? player.wardrobeItems : [];
-      const maxTries = items.length || (Number.isFinite(player.maxTries) ? player.maxTries : 0);
-      const onTry = Number.isFinite(player.onTry) ? player.onTry : 0;
-      const remainingCount = Math.max(maxTries - onTry, 0);
-      inventoryLine.textContent = `Items remaining: ${remainingCount} of ${maxTries}`;
-    }
-  }
-  if (inventoryItems) {
-    inventoryItems.innerHTML = "";
-    if (!player) {
-      const empty = document.createElement("div");
-      empty.className = "inventory-empty";
-      empty.textContent = "No inventory data available.";
-      inventoryItems.appendChild(empty);
-    } else {
-      const items = Array.isArray(player.wardrobeItems) ? player.wardrobeItems : [];
-      const onTry = Number.isFinite(player.onTry) ? player.onTry : 0;
-      const remainingItems = items.length ? items.slice(Math.min(onTry, items.length)) : [];
-      if (!remainingItems.length) {
-        const empty = document.createElement("div");
-        empty.className = "inventory-empty";
-        empty.textContent = player.bettingFunds > 0
-          ? player.bettingFunds + " " + currentState.currency + " left from the last item."
-          : "No items remaining.";
-        inventoryItems.appendChild(empty);
-      } else {
-        remainingItems.forEach((item) => {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "inventory-item";
-          const icon = document.createElement("span");
-          icon.className = "btn-icon btn-icon--inventory";
-          icon.setAttribute("aria-hidden", "true");
-          btn.appendChild(icon);
-          btn.appendChild(document.createTextNode(item));
-          inventoryItems.appendChild(btn);
-        });
-      }
-    }
-  }
+  if (!currentState?.characters.length) return;
+  inventorySeat.replaceChildren(...currentState.characters.map((seat, i) => new Option(seat.name, String(i))));
+  inventorySeat.value = "0";
+  renderInventory();
   inventoryModal.classList.remove("hidden");
+  inventorySeat.focus();
+}
+
+function renderInventory() {
+  const seat = currentState.characters[Number(inventorySeat.value)];
+  document.getElementById("inventory-cash").textContent = seat.money;
+  document.getElementById("inventory-worn").textContent = seat.bettingFunds - seat.money;
+  document.getElementById("inventory-funds").textContent = seat.bettingFunds;
+  const worn = seat.wardrobeItems.length - seat.onTry;
+  inventoryLine.textContent = `${worn} of ${seat.wardrobeItems.length} items worn · ${currentState.currency}`;
+  inventoryItems.replaceChildren();
+  seat.wardrobeItems.forEach((item, index) => {
+    const removed = index < seat.onTry;
+    const row = document.createElement("li");
+    row.className = "inventory-item";
+    row.dataset.status = removed ? "removed" : "worn";
+    const name = document.createElement("span");
+    name.textContent = item;
+    const status = document.createElement("span");
+    status.textContent = removed ? "Removed" : "Worn";
+    const price = document.createElement("strong");
+    price.textContent = seat.wardrobePrices[index];
+    row.append(name, status, price);
+    inventoryItems.append(row);
+  });
+  inventoryItems.scrollTop = 0;
 }
 
 function openRulesModal() {
@@ -560,7 +562,12 @@ function showTablePage(page) {
   const pages = Math.ceil(cards.length / tablesPerPage);
   currentPage = page;
   cards.forEach((card, i) => {
-    card.classList.toggle("hidden", Math.floor(i / tablesPerPage) !== page);
+    const visible = Math.floor(i / tablesPerPage) === page;
+    card.classList.toggle("hidden", !visible);
+    if (visible) {
+      const portrait = card.querySelector("img:not([src])");
+      if (portrait) portrait.src = portrait.dataset.src;
+    }
   });
   opponentPages.classList.toggle("hidden", pages <= 1);
   previousPage.disabled = page === 0;
@@ -584,7 +591,10 @@ function renderOpponents(list) {
     card.dataset.display = display;
     card.setAttribute("aria-pressed", "false");
     const img = document.createElement("img");
-    img.src = opp.portrait || "/cards/backred.png";
+    img.dataset.src = opp.portrait || cardBack;
+    if (img.dataset.src !== cardBack) {
+      img.addEventListener("error", () => { img.src = cardBack; }, { once: true });
+    }
     img.alt = "";
     const name = document.createElement("strong");
     name.textContent = display;
@@ -593,6 +603,7 @@ function renderOpponents(list) {
     card.append(img, name, format);
     card.addEventListener("click", () => {
       selectedOpponent = { ...opp, display };
+      upcomingArt.clear();
       tableChoice.textContent = display + " selected";
       focusSeat = opp.seats ? 0 : 1;
       mediaSteps = [];
@@ -610,7 +621,9 @@ function renderOpponents(list) {
       }
       startButton.disabled = false;
       const preview = opp.seats?.[0] || opp;
-      setMediaWindowMedia(preview.media?.[0] || preview.portrait);
+      setMediaWindowMedia(preview.media?.[0] || preview.portrait, preview.portrait);
+      prepareNextArt(preview, 0);
+      prepareRoundVideo();
     });
     opponentGrid.appendChild(card);
   });
@@ -629,10 +642,48 @@ function selectOpponentByName(name) {
   return true;
 }
 
+const desktopRecord = document.getElementById("desktop-record");
+const desktopQuit = document.getElementById("desktop-quit");
+const isDesktop = typeof window.quitPokerLounge === "function";
+let nameRestored = false;
+
+if (isDesktop) {
+  desktopRecord.classList.remove("hidden");
+  desktopQuit.classList.remove("hidden");
+  desktopQuit.addEventListener("click", async () => {
+    desktopQuit.disabled = true;
+    try {
+      await api("/desktop/stats", {
+        method: "POST", body: JSON.stringify({ playerName: playerNameInput.value.trim() }),
+      });
+      window.quitPokerLounge();
+    } catch {
+      desktopRecord.textContent = "Couldn’t save your record.\nCheck disk space and try Quit again.";
+    } finally {
+      desktopQuit.disabled = false;
+    }
+  });
+}
+
 async function loadOpponents() {
   opponentPages.classList.add("hidden");
   tableChoice.textContent = choicePrompt;
   startButton.disabled = true;
+  if (isDesktop) {
+    desktopQuit.disabled = true;
+    try {
+      const record = await api("/desktop/stats");
+      if (!nameRestored && !playerNameInput.value) playerNameInput.value = record.playerName;
+      nameRestored = true;
+      desktopRecord.textContent =
+        `Matches   ${record.matchesWon} won · ${record.matchesLost} lost\n` +
+        `Hands   ${record.handsWon} won · ${record.handsLost} lost · ${record.handsTied} tied`;
+    } catch {
+      desktopRecord.textContent = "Couldn’t load your record.";
+    } finally {
+      desktopQuit.disabled = false;
+    }
+  }
   try {
     const data = await api("/opponents");
     if (data.length === 0) {
@@ -649,6 +700,7 @@ async function loadOpponents() {
 }
 
 if (!isReddit && ["127.0.0.1", "localhost"].includes(location.hostname)) {
+  tablePace.classList.remove("hidden");
   const addOpponent = document.getElementById("add-opponent");
   const guide = document.getElementById("add-opponent-guide");
   addOpponent.classList.remove("hidden");
@@ -708,9 +760,8 @@ function renderCards(container, cards, reveal, options = {}) {
     card.className = "poker-card";
     const img = document.createElement("div");
     img.className = "card-face";
-    const backImg = "/cards/backred.png";
     const image = reveal ? cardImagePath(cardData) : null;
-    img.style.backgroundImage = `url('${image || backImg}')`;
+    img.style.backgroundImage = `url('${image || cardBack}')`;
     card.appendChild(img);
     const canSelect =
       selectable && typeof onToggle === "function" && cardData && cardData.suit && cardData.value;
@@ -753,6 +804,8 @@ function showBanner(text) {
 
 function setControlsDisabled(disabled) {
   const state = currentState;
+  // A reply can already contain the winner's payout and returned items.
+  settingsInventory.disabled = messagePlaybackActive && (state?.revealHands || anteVisualActive);
   const player = state?.characters[0];
   const turn = !disabled && !actionPending && state?.currentlyOn === 0 &&
     !player?.eliminated && !player?.folded;
@@ -767,7 +820,8 @@ function setControlsDisabled(disabled) {
   document.querySelector('[data-action="stay"]').disabled = !betting || owing;
   document.querySelector('[data-action="call"]').disabled = !betting || !owing;
   document.querySelector('[data-action="fold"]').disabled = !betting;
-  drinkButton.disabled = drinkTarget.disabled = !betting || !drinkTarget.value;
+  drinkTarget.disabled = !betting || !drinkTarget.value;
+  drinkButton.disabled = drinkTarget.disabled || player.bettingFunds - player.owed < state.drinkPrice;
   drawButton.disabled = drawDoneButton.disabled = handModalDone.disabled = !turn || !drawSelectionEnabled;
   mobileActionsButton.disabled = !turn;
   betInput.classList.toggle("pulse-border", canRaise);
@@ -803,14 +857,6 @@ function enqueueMessages(queue) {
   const fresh = queue.slice(messageCursor);
   messageCursor = queue.length;
   if (!fresh.length) return;
-  if (currentState) {
-    const anteMessages = fresh.filter(
-      (msg) => Array.isArray(msg.tags) && msg.tags.includes("ante")
-    );
-    if (anteMessages.length) {
-      setupAnteVisual(currentState, anteMessages);
-    }
-  }
   if (fresh.some((msg) => Array.isArray(msg.tags) && msg.tags.includes("deal"))) {
     pendingDealAnimation = true;
   }
@@ -891,7 +937,10 @@ function renderHands(state, dealing = null) {
     const view = seatViews[idx];
     const cards = dealing ? dealing[idx] : seat.cards;
     const shownAtShowdown = state.revealHands && !seat.folded && seat.cards.length === 5;
-    const reveal = !dealing && (idx === 0 || shownAtShowdown);
+    const peek = !dealing && !state.revealHands && seat.drankThisRound && !seat.folded && !seat.eliminated &&
+      cards.filter(card => card.value).length === 1;
+    const firstFlip = peek && !view.cards.querySelector(".drink-peek");
+    const reveal = !dealing && (idx === 0 || shownAtShowdown || peek);
     view.cards.classList.toggle("folded", seat.folded === true);
     renderCards(view.cards, seat.eliminated && !shownAtShowdown ? [] : cards, reveal, {
       selectable: idx === 0 && drawSelectionEnabled && !dealing,
@@ -899,6 +948,15 @@ function renderHands(state, dealing = null) {
       onToggle: (i) => toggleCardSelection(i, cards),
       padToFive: false,
     });
+    if (peek) {
+      const index = cards.findIndex(card => card.value);
+      const face = view.cards.children[index];
+      face.classList.add("drink-peek");
+      face.title = cards[index].name;
+      if (firstFlip && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        face.animate([{ transform: "rotateY(90deg)" }, { transform: "rotateY(0deg)" }], 350);
+      }
+    }
   });
 }
 
@@ -929,16 +987,26 @@ async function playDealAnimation(state) {
   return true;
 }
 
-function getMessageHoldMs(msg) {
+function getMessageHoldMs(msg, pace = tablePace.value) {
   const text = (msg && msg.text) ? String(msg.text) : "";
   const isAi = Boolean(msg && msg.name);
   const base = isAi ? 900 : 1100;
   const perChar = isAi ? 18 : 14;
   const cap = isAi ? 2600 : 2200;
-  return Math.min(cap, base + text.length * perChar);
+  const normal = Math.min(cap, base + text.length * perChar);
+  if (pace === "quick") return Math.round(normal * (isAi ? 0.65 : 0.4));
+  if (pace === "relaxed") return Math.round(normal * (isAi ? 1.6 : 1.2));
+  return normal;
 }
 
 function playNextMessage() {
+  if (anteVisualActive && anteVisualRemaining === 0) {
+    anteVisualActive = false;
+    anteVisualPot = null;
+    anteVisualMoney = null;
+    document.getElementById("pot").textContent = currentState.pot;
+    renderSeats(currentState);
+  }
   if (!messagePlaybackQueue.length) {
     messagePlaybackActive = false;
     if (currentState?.revealHands) {
@@ -947,6 +1015,8 @@ function playNextMessage() {
       return;
     }
     const finished = currentState?.gameStage === "game_over";
+    if (!finished) prepareRoundVideo();
+    renderSeats(currentState);
     setControlsDisabled(finished);
     showOpponentMedia(currentState);
     if (finished) gameOverModal?.classList.remove("hidden");
@@ -963,6 +1033,7 @@ function playNextMessage() {
   const line = messageText(msg);
   const holdMs = getMessageHoldMs(msg);
   const state = currentState;
+  if (!state.revealHands) setStatus(pendingDealAnimation ? "Dealing" : "Table talk");
   if (msg.showdown && state.revealHands) {
     document.getElementById("stage").textContent = "Showdown";
     document.getElementById("call-amount").textContent = "0";
@@ -978,7 +1049,7 @@ function playNextMessage() {
   if (speaker >= 0 && (speaker > 0 || selectedOpponent?.seats)) {
     showSeatMedia(speaker);
   }
-  if (msg.media) setMediaWindowMedia(msg.media);
+  if (msg.media) setMediaWindowMedia(msg.media, displayedMedia?.portrait);
   if (messageLine) messageLine.textContent = line;
   const waitForVideo =
     msg.assoc_action === "start_round" ? playNewRoundVideo() : Promise.resolve(false);
@@ -995,7 +1066,7 @@ function playNextMessage() {
       if (state !== currentState) return;
       const delay = played || dealt ? 200 : holdMs;
       messagePlaybackTimer = setTimeout(() => {
-        if (msg.media) setMediaWindowMedia(displayedMedia);
+        if (msg.media) setMediaWindowMedia(displayedMedia?.src, displayedMedia?.portrait);
         playNextMessage();
       }, delay);
     });
@@ -1004,7 +1075,9 @@ function playNextMessage() {
 
 function waitForRoundAdvance(minDelay = 1500) {
   const start = Date.now();
-  const maxDelay = minDelay + 6000 + messagePlaybackQueue.reduce((sum, msg) => sum + getMessageHoldMs(msg), 0);
+  // A player can slow down the remaining dialogue while the queue is playing.
+  const longest = isReddit ? "normal" : "relaxed";
+  const maxDelay = minDelay + 6000 + messagePlaybackQueue.reduce((sum, msg) => sum + getMessageHoldMs(msg, longest), 0);
   return new Promise((resolve) => {
     const tick = () => {
       const elapsed = Date.now() - start;
@@ -1063,8 +1136,12 @@ function showSeatMedia(index) {
   const profile = selectedOpponent?.seats?.[index] || selectedOpponent;
   const media = profile?.media || [];
   const step = mediaSteps[index] || 0;
-  displayedMedia = media[Math.min(step, media.length - 1)] || profile?.portrait;
-  setMediaWindowMedia(displayedMedia);
+  displayedMedia = {
+    src: media[Math.min(step, media.length - 1)] || profile?.portrait,
+    portrait: profile?.portrait,
+  };
+  setMediaWindowMedia(displayedMedia.src, displayedMedia.portrait);
+  prepareNextArt(profile, step);
   seatViews.forEach((view, i) => {
     view.wallet.classList.toggle("on-screen", i === index);
     if (selectedOpponent?.seats) view.wallet.setAttribute("aria-pressed", String(i === focusSeat));
@@ -1088,26 +1165,34 @@ function renderSeats(state, showdown = null) {
     const view = seatViews[i];
     const out = seat.eliminated && !(showdown && seat.handName);
     const active = !out && !seat.folded;
-    const turn = active && betting && state.currentlyOn === i;
+    const turn = active && betting && !messagePlaybackActive && state.currentlyOn === i;
+    if (i === 0 && !messagePlaybackActive) {
+      const status = seat.folded ? "Folded" : turn ? "Your turn" : "Playing as " + seat.name;
+      setStatus(betting ? status : state.gameStage === "game_over" ? "Game over" : "Hand complete");
+    }
     const balance = showdown ? showdown.balances[i] : anteVisualActive ? anteVisualMoney[i] : seat.money;
-    // Once the last item is pledged, show how much of its value can still be played.
-    const lastItem = seat.onTry >= seat.maxTries && Number.isFinite(seat.bettingFunds);
-    const remaining = Math.max(0, seat.bettingFunds + balance - seat.money);
-    view.money.textContent = lastItem ? remaining + " left" : balance;
-    view.money.title = lastItem ? "Wallet " + balance + " " + state.currency : "";
-    view.money.classList.toggle("negative", lastItem ? remaining === 0 : balance < 0);
+    view.money.textContent = balance;
+    view.money.title = `Cash · ${balance} ${state.currency}`;
     const label = out ? "Out" : seat.folded ? "Folded" : turn ? "Turn" : "";
-    const labels = [i === 0 ? "You" : "", (showdown?.dealer ?? state.dealer) === i ? "Dealer" : "", label];
+    const mood = seat.drankThisRound && active ? (seat.drinksTotal > 1 ? "Drunk" : "Tipsy") : "";
+    const labels = [i === 0 ? "You" : "", (showdown?.dealer ?? state.dealer) === i ? "Dealer" : "", label, mood];
     view.status.textContent = labels.filter(Boolean).join(" · ");
     view.wallet.classList.toggle("to-act", turn);
     view.wallet.classList.toggle("inactive", !active);
     if (i > 0) {
       const option = new Option(seat.name, String(i));
-      option.disabled = !active || seat.drankThisRound || seat.drinksTotal >= 3;
+      option.disabled = !active || seat.declinedDrink || seat.drankThisRound || seat.drinksTotal >= 3;
       drinkTarget.add(option);
     }
   });
   const available = Array.from(drinkTarget.options).filter((o) => !o.disabled);
+  const flips = state.peeksLeft;
+  const declined = !available.length && state.characters.slice(1).some(seat => seat.declinedDrink);
+  drinkButton.textContent = declined ? "Drink declined" : flips === 0
+    ? `Drink (${state.drinkPrice}) · No flip` : `Buy drink (${state.drinkPrice})`;
+  drinkButton.title = flips
+    ? "If accepted, one card turns face up. " + flips + (flips === 1 ? " flip left." : " flips left.")
+    : "Both card flips have been used this match. Drinks still affect play.";
   drinkTarget.value = available.find((o) => o.value === previousTarget)?.value || available[0]?.value || "";
 }
 
@@ -1130,6 +1215,7 @@ function renderResult(state) {
 }
 
 function renderState(state) {
+  if (state !== currentState && !inventoryModal.classList.contains("hidden")) closeInventoryModal();
   currentState = state;
   if (seatViews.length !== state.characters.length) setupSeats(state);
   const queueLength = Array.isArray(state.messageQueue) ? state.messageQueue.length : 0;
@@ -1144,14 +1230,7 @@ function renderState(state) {
     enqueueMessages(state.messageQueue);
     return;
   }
-  if (!anteVisualActive && pendingMessages.length) {
-    const anteMessages = pendingMessages.filter(
-      (msg) => Array.isArray(msg.tags) && msg.tags.includes("ante")
-    );
-    if (anteMessages.length) {
-      setupAnteVisual(state, anteMessages);
-    }
-  }
+  if (!anteVisualActive && pendingMessages.length) setupAnteVisual(state, pendingMessages);
   const stage = document.getElementById("stage");
   stage.textContent = ({
     bet_and_stay: "First bet", raise_and_call: "Raise", change_cards: "Draw",
@@ -1161,11 +1240,10 @@ function renderState(state) {
     anteVisualActive && Number.isFinite(anteVisualPot) ? anteVisualPot : state.pot;
   document.getElementById("pot").textContent = displayPot;
 
-  const player = state.characters?.[0] || { name: "Player", money: 0, owed: 0, debt: 0, cards: [] };
+  const player = state.characters?.[0] || { name: "Player", money: 0, owed: 0, cards: [] };
   const opponentNames = state.characters.slice(1).map((seat) => seat.name).join(" & ");
   const tableName = selectedOpponent?.display || state.table || opponentNames;
   document.getElementById("table-name").textContent = tableName + " · " + (state.currency || "$");
-  renderSeats(state);
   document.getElementById("call-amount").textContent = player.owed || 0;
 
   if (state.gameStage !== "change_cards") {
@@ -1193,6 +1271,7 @@ function renderState(state) {
 
   const msgs = state.messageQueue || [];
   enqueueMessages(msgs);
+  renderSeats(state);
   if (!messagePlaybackActive) {
     messageLine.textContent = lastMessageText(state) || "Waiting for action...";
   }
@@ -1233,10 +1312,6 @@ function renderState(state) {
       onToggle: (idx) => toggleCardSelection(idx, player.cards),
     });
   }
-
-  const status = player.folded ? "Folded" : isPlayerTurn
-    ? "Your turn" : "Playing as " + player.name;
-  setStatus(state.gameStage === "end_round" ? "Hand complete" : state.gameStage === "game_over" ? "Game over" : status);
 
   if (state.table) {
     bannerEl.classList.add("hidden");
@@ -1409,6 +1484,7 @@ if (ageYesButton) {
     showSection("opponentSelect");
     setStatus("Pick a table");
     await loadOpponents();
+    prepareTable();
     if (launchDuel && selectOpponentByName(launchDuel) && !selectedOpponent.seats) {
       launchDuel = null;
       await createAndStartGame();
@@ -1526,17 +1602,14 @@ if (settingsQuit) {
   });
 }
 
-if (inventoryClose) {
-  inventoryClose.addEventListener("click", () => closeInventoryModal());
-}
-
-if (inventoryModal) {
-  inventoryModal.addEventListener("click", (event) => {
-    if (event.target === inventoryModal) {
-      closeInventoryModal();
-    }
-  });
-}
+inventorySeat.addEventListener("change", renderInventory);
+inventoryClose.addEventListener("click", closeInventoryModal);
+inventoryModal.addEventListener("click", (event) => {
+  if (event.target === inventoryModal) closeInventoryModal();
+});
+inventoryModal.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeInventoryModal();
+});
 
 if (mobileActionsButton) {
   mobileActionsButton.addEventListener("click", () => {
@@ -1559,6 +1632,7 @@ window.addEventListener("resize", () => {
 function leaveTable() {
   gameId = null;
   selectedOpponent = null;
+  displayedMedia = null;
   currentState = null;
   seatViews = [];
   lastStage = null;
@@ -1566,6 +1640,11 @@ function leaveTable() {
   selectedCardIndices.clear();
   dealInProgress = pendingDealAnimation = false;
   enqueueMessages([]);
+  upcomingArt.clear();
+  if (newRoundVideoEl?.hasAttribute("src")) {
+    newRoundVideoEl.removeAttribute("src");
+    newRoundVideoEl.load();
+  }
   closeHandModal();
   setMediaWindowMedia(null);
 }

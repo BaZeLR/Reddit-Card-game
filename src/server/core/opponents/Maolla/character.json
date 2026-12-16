@@ -2,6 +2,13 @@
   "id": "Maolla",
   "name": "Maolla",
   "brashness": 0,
+  "skill": "expert",
+  "bluff": -1,
+  "strategy": "cfr",
+  "alternateStrategy": "counter",
+  "switchRate": 20,
+  "verbosity": "quiet",
+  "lewdness": "playful",
   "currency": "Money",
   "portrait": "portrait.png",
   "openingMedia": "1.png",
@@ -102,13 +109,45 @@
     "oppStrip": [
       "Make a show of it~"
     ],
-    "tipsy": [],
+    "tipsy": [
+      "For me? Let's see how strong you make these on Earth.",
+      "Thanks. Huh. A little heat, a little buzz. I like it."
+    ],
     "triumph": [
       "Hey, not gonna give me a show before you go?"
     ],
     "out": [
       "Mmm!"
+    ],
+    "flirt": [
+      "Need a hand with the hardware?",
+      "Go on. I'll tell you when to turn around~"
+    ],
+    "mock": [
+      "Huh. You humans shed pieces pretty easily.",
+      "You planned that, right? Saves me reading your mind."
+    ],
+    "aroused": [
+      "Mmm. I like the way humans come apart.",
+      "Hold that pose. I'd like to remember the details."
+    ],
+    "turnedOn": [
+      "Oh dear. I'm hot enough to steam up a visor.",
+      "Mmm. My pulse just doubled. Guess I like this game."
+    ],
+    "drunk": [
+      "Two of those and I can barely pick up a card.",
+      "Another? If I start reading minds, yours goes first."
+    ],
+    "physical": [
+      "Mmm. No mind reading needed for that one.",
+      "Is that your way of asking for a little more room?"
+    ],
+    "refuse": [
+      "Later. I want to see how high you'll wager first.",
+      "Mmm, tempt me again once things heat up."
     ]
   },
-  "scenarios": []
+  "scenarios": [],
+  "drinkPolicy": "later"
 }

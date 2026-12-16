@@ -3,6 +3,13 @@
   "name": "Patricia",
   "currency": "Money",
   "brashness": 0,
+  "skill": "regular",
+  "bluff": 1,
+  "strategy": "mirror",
+  "alternateStrategy": "cfr",
+  "switchRate": 35,
+  "verbosity": "normal",
+  "lewdness": "playful",
   "portrait": "rich/portrait.png",
   "openingMedia": "rich/1.png",
   "intro": "",
@@ -97,13 +104,45 @@
     "oppStrip": [
       "Heehee, now you gotta lose some more than money."
     ],
-    "tipsy": [],
+    "tipsy": [
+      "Oh, thank you! That's got a little bite to it.",
+      "You bought me one? Heehee, now I feel brave."
+    ],
     "triumph": [
       "Well, I've seen enough. You can go."
     ],
     "out": [
       "..."
+    ],
+    "flirt": [
+      "Heehee, you can come a little closer if you like.",
+      "Can I watch this time? I mean... properly?"
+    ],
+    "mock": [
+      "Heehee, are you letting me win just so I'll look?",
+      "Aw, did you want me to pretend I didn't enjoy that?"
+    ],
+    "aroused": [
+      "Oh! I thought I'd be too shy to look. Apparently I'm not.",
+      "I-I know I said no staring. Can we start that rule later?"
+    ],
+    "turnedOn": [
+      "I'm blushing all the way down, aren't I?",
+      "Heehee... my heart's pounding. D-don't make me say why."
+    ],
+    "drunk": [
+      "Another one? Heehee, I'm starting to say everything I think.",
+      "Th-thanks. I just winked at you with both eyes, didn't I?"
+    ],
+    "physical": [
+      "Oh! I-I didn't realize you liked me quite that much.",
+      "Heehee, you can stop trying to hide it. I noticed."
+    ],
+    "refuse": [
+      "Heehee, ask me again when we're a little braver.",
+      "Maybe later? I want to see how daring you'll get first."
     ]
   },
-  "scenarios": []
+  "scenarios": [],
+  "drinkPolicy": "always"
 }

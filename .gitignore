@@ -12,3 +12,9 @@ dist
 src-tauri/target/
 src-tauri/gen/
 .env
+/docs/internal/
+/docs/bot-strategy-trial.md
+# New opponent media is supplied privately. Existing tracked files stay in Git.
+/src/client/public/opponents/
+/local_saves/
+/Characters/

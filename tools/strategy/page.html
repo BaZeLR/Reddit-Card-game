@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Poker Lounge · Strategy trial</title>
+<style>
+@font-face{font-family:Cinzel;src:url(data:font/woff2;base64,@cinzel@)}
+@font-face{font-family:Swash;src:url(data:font/woff2;base64,@swash@)}
+@font-face{font-family:Alegreya;src:url(data:font/woff2;base64,@alegreya@);font-style:italic}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#ffdb91;--ivory:#fff2d9;--fine:#9e6b41;--soft:#dbc7ae;--green:#80d5b3;--pink:#ff9fa2;font:16px Georgia,serif;color:var(--ivory)}
+body{margin:0;background:radial-gradient(ellipse at top,#402318,transparent 56%),repeating-linear-gradient(97deg,#170c09 0 4px,#160b09 4px 9px);min-height:100vh}
+main{width:min(1090px,95%);margin:auto;padding:18px 0}
+header,.toolbar,.result,.price,.head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header,nav{flex-wrap:wrap}
+nav{display:flex;gap:8px}
+@media(max-width:730px){header{justify-content:center;text-align:center}}
+h1,h2,p,dl,dd{margin:0}
+h1{font:clamp(24px,4vw,40px) Swash,Georgia;color:var(--gold);text-shadow:0 3px 1px #100500}
+h1 span{font:clamp(10px,1.4vw,14px) Cinzel,Georgia;color:var(--ivory);letter-spacing:.1em;border-left:1px solid var(--fine);margin-left:15px;padding-left:15px;vertical-align:middle}
+button,a,select,.switch span{cursor:pointer;font:14px Cinzel,Georgia;border:1px solid #b48453;border-radius:8px;color:var(--ivory);background:linear-gradient(#482419,#23110d);padding:10px 14px;text-decoration:none}
+button,.switch input:checked + span{background:linear-gradient(#8f374e,#531323);border-color:#e1a370;color:#fff2d9}
+button:disabled{opacity:.5}
+select{width:100%;font:18px Georgia;padding:10px}
+option{background:#2a1511}
+:focus-visible,.switch input:focus-visible + span{outline:3px solid var(--gold);outline-offset:4px}
+button:hover,a:hover,select:hover,.switch span:hover{border-color:#ffe09c;filter:brightness(1.18)}
+.felt{isolation:isolate;position:relative;margin:15px 0;border:2px solid #b98243;border-radius:24px;box-shadow:0 3px 8px #000a,inset 0 0 30px #001310;display:grid;align-items:center;grid-template-columns:1fr 1.85fr 1fr;gap:22px;padding:26px 30px;background:repeating-linear-gradient(110deg,#fffbda04 0 1px,transparent 1px 3px),radial-gradient(ellipse,#125e47,#082f29 82%)}
+.felt:before{content:'';position:absolute;inset:7px;border:1px dashed #ddc78c95;border-radius:17px;z-index:-1}
+.caption,.price,.sub,dt{font:13px Cinzel,Georgia;color:var(--gold)}
+.caption{display:block;margin-bottom:7px}
+.switch{display:flex;margin-top:12px}
+.switch label{position:relative;flex:1}
+.switch input{position:absolute;opacity:0}
+.switch span{display:block;text-align:center;padding:10px 2px;font-size:12px;white-space:nowrap;border-radius:8px 0 0 8px;background:#04251fe6}
+.switch label+label span{border-radius:0 8px 8px 0}
+input[type=range]{width:100%;margin:4px 0;cursor:pointer;accent-color:#f6cc84}
+output{font:bold 21px Georgia;color:#fff}
+#cards{display:flex;justify-content:center;padding:6px 0 15px;gap:5px}
+.card{display:grid;flex:1;max-width:77px;aspect-ratio:.71;grid-template-rows:1fr 2fr 1fr;align-items:center;padding:3px 6px;background:linear-gradient(135deg,#fffef6,#f3e8cc);border:2px solid #fffbee;box-shadow:0 4px 7px #0006,inset 0 0 0 1px #cca86888;font:bold clamp(18px,2.4vw,23px)/1 Georgia;color:#1d1b25;border-radius:8px}
+.card:nth-child(1){transform:rotate(-5deg) translateY(4px)}
+.card:nth-child(2){transform:rotate(-2deg)}
+.card:nth-child(4){transform:rotate(2deg)}
+.card:nth-child(5){transform:rotate(5deg) translateY(4px)}
+.card.red{color:#b32d34}
+.card b{text-align:center;font:clamp(27px,4vw,39px)/1 Georgia}
+.card span:last-child{transform:rotate(180deg)}
+.summary{text-align:center;font-size:15px;color:#faead0}
+.summary b{color:var(--gold);font-size:17px}
+.toolbar{margin:16px auto 12px;flex-wrap:wrap}
+.toolbar div{display:flex;gap:12px;align-items:center}
+.toolbar span,footer{font-size:14px;color:var(--soft)}
+#pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+article{padding:18px 20px;border:1px solid #b98243;border-radius:15px;box-shadow:0 3px 12px #0006,inset 0 0 0 4px #23100e,inset 0 0 0 5px #694026;background:radial-gradient(ellipse at top,#4d241f,#21100e 80%)}
+article select{font:24px Swash,Georgia;color:var(--gold);padding:6px 10px;max-width:60%;background:#210e0b}
+article option{font:16px Georgia}
+.decision{font:bold 22px Georgia;text-align:right;color:var(--gold)}
+.decision[data-group='1']{color:var(--green)}
+.decision[data-group='2']{color:var(--pink)}
+q{display:block;font:italic 21px/1.18 Alegreya,Georgia;min-height:2.6em;margin:13px 0 7px;overflow-wrap:anywhere}
+q.silent{color:var(--soft)}
+q.silent:before,q.silent:after{content:none}
+.draw{border-top:1px solid #87503299;padding:10px 0 0;color:var(--gold);font:16px Georgia;white-space:pre-wrap}
+.sub{margin:15px 0 8px}
+.track{display:flex;width:100%;height:9px;background:#150906;border-radius:6px;overflow:hidden;gap:0}
+.track i{background:var(--gold)}
+.track i:nth-child(2){background:var(--green)}
+.track i:nth-child(3){background:var(--pink)}
+.totals{display:flex;justify-content:space-between;gap:4px;margin-top:7px;font-size:15px}
+.totals span{color:var(--gold)}
+.totals span:nth-child(2){color:var(--green)}
+.totals span:nth-child(3){color:var(--pink)}
+dl{display:flex;gap:6px;justify-content:space-between;flex-wrap:wrap;margin-top:16px;border-top:1px solid #87503299;padding-top:12px}
+dt{font-size:11px;color:var(--soft)}
+dd{text-transform:capitalize;font-size:16px;margin-top:3px}
+footer{text-align:center;line-height:1.45;margin:16px auto 0}
+@media(max-width:940px){
+  .felt{padding:23px 20px;gap:16px;grid-template-columns:1fr 1.7fr 1fr}
+  .switch span{font-size:11px}
+  article{padding:16px}
+  .card{padding:3px}
+  .head{flex-wrap:wrap}
+  article select{max-width:58%;font-size:20px}
+  .decision{font-size:18px}
+}
+@media(max-width:810px){
+  .felt{grid-template-columns:1fr 1fr}
+  .middle{grid-column:1/-1;grid-row:1}
+  .card{max-width:57px}
+  .toolbar{justify-content:center}
+  .toolbar p{font-size:15px}
+  #pair{gap:10px}
+  article select{max-width:none}
+  q{font-size:18px}
+  dl{justify-content:left;gap:10px 16px}
+}
+@media(max-width:600px){
+  main{width:94%;padding:12px 0}
+  h1 span{display:block;padding:0;border:0;margin:3px 0 0}
+  button,a{font-size:12px;padding:9px}
+  .felt{padding:19px;gap:13px;display:flex;flex-direction:column;align-items:stretch}
+  .middle{order:-1}
+  .controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .controls .caption{display:none}
+  .controls select,.switch{flex:1 1 136px;margin:0}
+  .controls select{font-size:15px;padding:7px}
+  .switch span{padding:9px 4px;font-size:10px}
+  .prices{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+  .price{font-size:11px;gap:2px}
+  .price output{font-size:17px}
+  input[type=range]{margin:3px 0 0}
+  .toolbar{text-align:center}
+  #pair{grid-template-columns:1fr}
+  article select{max-width:59%}
+  dl{justify-content:space-between;gap:8px}
+  dt{font-size:10px}
+  dd{font-size:15px}
+  q{min-height:0}
+}
+.voice{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px}
+.voice select,dd select,.strategies select{padding:4px 6px;font:15px Georgia;border:1px solid #78462c;width:auto;max-width:100%;color:var(--ivory);background:#200f0b;text-transform:capitalize}
+.toolbar .voice{gap:6px}
+.voice label{color:var(--gold)}
+.toolbar #reset{font-size:11px;padding:6px 9px;background:#2f1b12}
+.tactic,.sub,.chance{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.tactic{font:14px Georgia;margin-top:6px;color:var(--soft)}
+.tactic strong{color:var(--green);font-weight:normal}
+.strategies{display:grid;grid-template-columns:1fr 1fr 1.15fr;align-items:end;gap:10px;border-top:1px solid #87503299;margin-top:13px;padding-top:10px}
+.strategies label{font:12px Cinzel,Georgia;color:var(--gold)}
+.strategies select{display:block;width:100%;margin-top:3px}
+.strategies output{font:bold 15px Georgia}
+.strategies input[type=range]{display:block;margin:3px 0;height:24px}
+dl{margin-top:10px;padding-top:9px}
+@media(max-width:980px){
+  .toolbar{justify-content:center;gap:8px 16px}
+  .toolbar .voice{justify-content:center}
+  .strategies{gap:6px}
+  .strategies label{font-size:11px}
+}
+@media(max-width:740px){
+  .strategies{grid-template-columns:1fr 1fr}
+  .strategies label:last-child{grid-column:1/-1}
+  .strategies input[type=range]{margin:0}
+}
+@media(max-width:600px){.voice select{font-size:14px}.toolbar .voice{display:grid;grid-template-columns:auto 1fr;text-align:left}.voice select{width:100%}.toolbar #reset{grid-column:1/-1}}
+@media(min-width:811px) and (max-height:910px) {
+  main{padding:8px 0}
+  .felt{margin:9px 0;padding:16px 24px}
+  .toolbar{margin:8px 0;gap:6px}
+  article{padding:13px 16px}
+  q{min-height:2.36em;margin:8px 0 6px;font-size:19px}
+  .draw{padding-top:6px}
+  .sub{margin:9px 0 6px}
+  .strategies,dl{margin-top:8px;padding-top:7px}
+  footer{margin-top:8px;font-size:13px}
+}
+@media(min-width:811px) and (max-height:775px) {
+  .card{max-width:60px;padding:3px;font-size:17px}
+  .card b{font-size:31px}
+  .felt{padding:13px 24px}
+  .switch{margin-top:6px}
+  .switch span,button,a{padding-block:7px}
+  .toolbar{margin:6px 0}
+  h1{font-size:32px}
+  .head select{font-size:21px;padding:4px 10px}
+  .sub,.tactic{font-size:12px}
+  q{font-size:18px}
+}
+</style>
+<main>
+  <header><h1>♠ Poker Lounge <span>Strategy trial</span></h1><nav>
+    <a href="/builder/" target="_blank" rel="noopener noreferrer">Character Builder ↗</a>
+    <a href="/" target="_blank" rel="noopener noreferrer">Open local game ↗</a>
+  </nav></header>
+  <section class="felt" aria-label="Test hand">
+    <div class="controls">
+      <label class="caption" for="hand">Choose a hand</label>
+      <select id="hand"></select>
+      <div class="switch">
+        <label><input type="radio" name="stage" id="before"><span>Before draw</span></label>
+        <label><input type="radio" name="stage" id="after" checked><span>After draw</span></label>
+      </div>
+    </div>
+    <div class="middle">
+      <div id="cards"></div>
+      <p class="summary">Current pot <b id="in-pot"></b> &nbsp;·&nbsp; Break-even equity <b id="price"></b></p>
+    </div>
+    <div class="prices">
+      <div><label class="price" for="pot">Pot before bet <output id="pot-value"></output></label><input type="range" id="pot" min="10" max="160" step="10" value="40"></div>
+      <div><label class="price" for="call">To call <output id="call-value"></output></label><input type="range" id="call" min="0" max="80" step="5" value="0"></div>
+    </div>
+  </section>
+  <div class="toolbar"><div class="voice">
+    <label for="human">Human play</label>
+    <select id="human"></select>
+    <label for="voice">Dialogue</label>
+    <select id="voice">
+      <option value="action">This decision</option>
+      <option value="strip">A rival losing an item</option>
+      <option value="fold">A rival folding</option>
+      <option value="win">Winning the hand</option>
+      <option value="lose">Losing the hand</option>
+    </select>
+    <button type="button" id="reset">Reset profiles</button></div>
+    <div><span id="count" aria-live="polite"></span><button type="button" id="next" disabled>Next decision →</button></div>
+  </div>
+  <section id="pair" aria-label="Opponent decisions"></section>
+  <footer>Both opponents face the same simulated human across 40 seeded trials. Each picks a strategy once per hand.<br>Mirror and Counter use Equity until they observe three human decisions. CFR uses Equity outside its model. Changes apply only here.</footer>
+</main>
+<template id="player">
+  <article>
+    <div class="head"><select></select><strong class="decision"></strong></div>
+    <p class="tactic"><strong class="active-strategy"></strong><span class="alternate-count"></span></p>
+    <q></q>
+    <p class="draw"></p>
+    <h2 class="sub">Choices in 40 trials</h2>
+    <div class="track" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="totals"><span></span><span></span><span></span></div>
+    <div class="strategies">
+      <label>Primary<select name="strategy"></select></label>
+      <label>Alternate<select name="alternateStrategy"></select></label>
+      <label><span class="chance">Alt. chance <output></output></span><input type="range" name="switchRate" min="0" max="100" step="1"></label>
+    </div>
+    <dl>
+      <div><dt>Skill</dt><dd></dd></div>
+      <div><dt>Bluff</dt><dd></dd></div>
+      <div><dt>Brashness</dt><dd></dd></div>
+      <div><dt>Verbosity</dt><dd></dd></div>
+      <div><dt>Lewdness</dt><dd></dd></div>
+    </dl>
+  </article>
+</template>
+<script>/* REVIEW */</script>
+</html>

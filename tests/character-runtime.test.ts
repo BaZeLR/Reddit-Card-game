@@ -103,15 +103,19 @@ test.each(duels)(
     expect(deal).toHaveLength(1);
     expect(deal[0]!.name).toBe(g.characters[1]!.AI.name);
     expect(getProfile(module)!.dialogue.deal).toContain(deal[0]!.text);
+    const accepts = g.characters[1]!.AI.drinkPolicy === 'always';
     g.poker_action('drink');
     const snapshot = JSON.parse(JSON.stringify(serializeGame(g)));
     expect(snapshot.players[1].ai.module).toBe(module);
     const loaded = deserializeGame(snapshot);
     expect(loaded.state()).toEqual(g.state());
-    expect(loaded.characters[1]!.AI.brashness).toBe(base + 2);
+    expect(loaded.characters[1]!.AI.brashness).toBe(base + (accepts ? 2 : 0));
+    expect(loaded.characters[1]!.AI.intoxication).toBe(accepts ? 1 : 0);
+    expect(loaded.state().characters[1]!.declinedDrink).toBe(!accepts);
     loaded.poker_action('fold');
     loaded.change_mode('start_round');
     expect(loaded.characters[1]!.AI.brashness).toBe(base);
+    expect(loaded.characters[1]!.AI.intoxication).toBe(0);
   }
 );
 

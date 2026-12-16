@@ -3,6 +3,13 @@
   "name": "Kirska",
   "currency": "Gold",
   "brashness": -1,
+  "skill": "casual",
+  "bluff": -2,
+  "strategy": "mirror",
+  "alternateStrategy": "cfr",
+  "switchRate": 20,
+  "verbosity": "normal",
+  "lewdness": "reserved",
   "portrait": "kirskaPortrait.png",
   "openingMedia": "kirska1.png",
   "intro": "",
@@ -152,13 +159,45 @@
     "oppStrip": [
       "I cannot see you but I believe you to be playing your role"
     ],
-    "tipsy": [],
+    "tipsy": [
+      "A gift, spirits? I drink to your health.",
+      "I thank you, spirits. It warms me to my claws."
+    ],
     "triumph": [
       "I'm sure you body, if I could see it, would be perfect."
     ],
     "out": [
       "I h-hope my f-failure doesn't d-displease you too m-much"
+    ],
+    "flirt": [
+      "Spirits, may I know what you have laid aside?",
+      "Would you whisper it to me, spirits? Just this once?"
+    ],
+    "mock": [
+      "Even spirits must pay their debts, it seems.",
+      "Have I put the spirits to shame? Just a little?"
+    ],
+    "aroused": [
+      "If I close my eyes, I can almost picture you, spirits.",
+      "Oh, spirits... I find I have a very vivid imagination."
+    ],
+    "turnedOn": [
+      "My scales are warm all over. D-did you mean to do that?",
+      "Spirits, my heart races at the very thought of you bare."
+    ],
+    "drunk": [
+      "A second cup? Forgive me if I must hold it in both claws.",
+      "Spirits, your second gift has made the floor sway."
+    ],
+    "physical": [
+      "Spirits, is that your breath I hear quickening?",
+      "Have I stirred a desire in you, spirits? I d-dare hope so."
+    ],
+    "refuse": [
+      "Moonflower wine, if you please. None? Then I must decline.",
+      "No moonflower wine? Alas, spirits, I must go thirsty."
     ]
   },
-  "scenarios": []
+  "scenarios": [],
+  "drinkPolicy": "exotic"
 }

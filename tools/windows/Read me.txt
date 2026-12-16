@@ -1,4 +1,4 @@
-POKER LOUNGE
+POKER LOUNGE v{version}
 Windows x64  |  Adults 18+
 
 1. Extract the entire ZIP to a folder on your computer.
@@ -9,12 +9,36 @@ The game runs locally. Rust and Node.js do not need to be installed.
 Press Esc or click Skip intro to go straight to the age screen.
 Choose Replay intro there to watch again with sound.
 At the table, click Aa to change the dialogue font.
+In Settings, change the table pace for quicker play or more time to read.
+The pace changes message timing. Videos still play at their normal speed.
+
+PLAYING THE OPPONENTS
+All 19 opponents have their own mix of tactics. A character can change
+approach between hands. Mirror follows your betting habits. Counter looks
+for chances to take advantage of them. Neither sees your hidden cards.
+Your opponent's read starts fresh each match and survives a saved game.
+
+BUYING A DRINK
+Choose a recipient if there are two opponents. A refusal costs nothing.
+If they ask you to try later, the offer becomes available again when
+the game heats up. Each accepted drink costs 50 and leaves you on turn.
+The first two paid drinks in a match each reveal one card. At a table
+with two opponents, they share those two flips. A replacement card stays
+hidden. Further drinks can still affect how an opponent plays.
+One opponent can have one drink per hand and three in a match.
+Three drinks in consecutive hands take that opponent out of the match.
 
 Choose Settings > Save game before closing the window.
 Use Settings > Load game to resume.
-Close both the game and Character Builder to exit completely.
+On Choose a Table, click Quit game to remember your name and exit.
+If Character Builder is open, cancel to save your draft before quitting.
+Your record of completed hands and matches is saved automatically.
+It stays with your Windows account even if you change the player name.
+Quitting leaves any manual game save untouched.
 
 To add an opponent, choose Add opponent > Open Character Builder.
+Choose a primary tactic, an alternate and the chance of using it each hand.
+Set the chance to 0% to keep the primary tactic throughout the match.
 Your saves and custom characters are kept in
 %LOCALAPPDATA%\poker.lounge.desktop
 

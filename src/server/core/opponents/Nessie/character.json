@@ -3,6 +3,13 @@
   "name": "Nessie",
   "currency": "Money",
   "brashness": 2,
+  "skill": "casual",
+  "bluff": 1,
+  "strategy": "counter",
+  "alternateStrategy": "mirror",
+  "switchRate": 40,
+  "verbosity": "chatty",
+  "lewdness": "playful",
   "portrait": "portrait.png",
   "openingMedia": "1.png",
   "intro": "",
@@ -285,7 +292,10 @@
       "Need some help with that?",
       "Render unto Nessie what is Nessie's."
     ],
-    "tipsy": [],
+    "tipsy": [
+      "Well, ain't you sweet! Down the hatch!",
+      "A drink? Here's to bad ideas and excellent company!"
+    ],
     "triumph": [
       "Now do a little twirl, bitch.",
       "Ha! You look so doofy right now.",
@@ -297,7 +307,36 @@
     ],
     "out": [
       "Fuck this card game. Come warm me up, lover boy."
+    ],
+    "flirt": [
+      "Give us a little shimmy on the way outta that, lover boy.",
+      "Need help? I've got two good hands and a terrible reputation."
+    ],
+    "mock": [
+      "Whoo! You got a permit to lose your shit that fast?",
+      "Ha! All that money just to get undressed in front of me?"
+    ],
+    "aroused": [
+      "Well, hellooo. Can I get that last bit again in slow motion?",
+      "Hot damn. Somebody tip that man!"
+    ],
+    "turnedOn": [
+      "Aw, shit. Now I'm the one squirming in my seat.",
+      "You got me horny as hell, and I'm tryin' to count here."
+    ],
+    "drunk": [
+      "Round two! I'm gonna be real good at poker in about a minute.",
+      "Thanks, lover boy. My tongue's got a hell of a head start on me."
+    ],
+    "physical": [
+      "Howdy there! Didn't see you standin' up, little fella.",
+      "Hot damn, lover boy. Salutin' me already?"
+    ],
+    "refuse": [
+      "Hold your horses, lover boy. Give me somethin' to toast first!",
+      "Later. I wanna see some action before I hit the sauce."
     ]
   },
-  "scenarios": []
+  "scenarios": [],
+  "drinkPolicy": "always"
 }

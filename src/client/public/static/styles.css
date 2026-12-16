@@ -536,6 +536,33 @@ button:active:not(:disabled) {
 .opponent-card span { color: #ffdf8d; }
 .opponent-card.active { border-color: #ffdf8d; box-shadow: 0 0 0 3px #ffcf5c; }
 
+.table-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  column-gap: .5rem;
+}
+
+#desktop-record {
+  margin: .6rem auto 0;
+  font: 1rem/1.3 Georgia, serif;
+  color: #f9e5c3;
+  font-variant-numeric: tabular-nums;
+  white-space: pre-line;
+  text-align: left;
+}
+
+#desktop-record:not(.hidden) + #opponent-pages { margin-inline: auto; }
+#desktop-quit {
+  background: #28140f;
+  color: #efc6a0;
+  border: 1px solid #996337;
+  font: 600 .9rem Georgia, serif;
+  padding: .5rem .65rem;
+}
+#desktop-quit:hover { border-color: #ffd996; color: #ffdf9e; background: #461d1c; }
+
 #opponent-pages {
   display: flex;
   justify-content: center;
@@ -956,10 +983,6 @@ body:has(#game-area:not(.hidden)) { padding: .5rem; }
 .three-seats .wallet[aria-pressed="true"] { background-color: #203b52; }
 .three-seats .wallet-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
-.wallet .money.negative {
-  color: #f87171;
-}
-
 .settings-panel {
   position: absolute;
   right: 12px;
@@ -1003,37 +1026,109 @@ body:has(#game-area:not(.hidden)) { padding: .5rem; }
   cursor: pointer;
 }
 
-.settings-action:hover {
+.settings-action:disabled {
+  opacity: .6;
+  cursor: default;
+}
+
+.settings-action:hover:enabled {
   filter: brightness(1.08);
 }
 
-.inventory-card {
-  text-align: left;
+.resume-card.inventory-card {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(.4rem, 2dvh, .8rem);
+  max-height: calc(100dvh - 1.25rem);
+  padding: clamp(.6rem, 3vmin, 1.3rem);
+  background: linear-gradient(155deg, #292028, #14141b 70%);
+  border-color: #a07a43;
+  font-variant-numeric: tabular-nums;
+}
+
+.inventory-header {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+
+.inventory-header h3 {
+  font-size: clamp(1rem, 5vw, 1.32rem);
+  color: #ffdfa4;
+  margin: 0;
+}
+
+#inventory-seat {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #8b6a3d;
+  border-radius: .4rem;
+  background: #16161c;
+  color: #fff1d6;
+  font: inherit;
+  padding: .4rem;
+  text-overflow: ellipsis;
+}
+
+.inventory-totals {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1.5fr;
+  align-items: stretch;
+  border-block: 1px solid #a07a4366;
+  margin: 0;
+  padding-block: .45rem;
+  color: #f5d7ab;
+  font: 600 clamp(.75rem, 3.4vw, .88rem) "Segoe UI", sans-serif;
+}
+
+.inventory-totals div + div { border-left: 1px solid #a07a4366; }
+.inventory-totals dd {
+  margin: 0;
+  font: bold 1.18rem var(--rpg-font);
+  color: #fdf3dd;
+}
+
+#inventory-funds { color: #95e4b2; }
+#inventory-line {
+  margin: 0;
+  color: #f5d7ab;
+  font-size: .8rem;
 }
 
 .inventory-items {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  justify-content: center;
-  margin-bottom: 0.8rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  text-align: left;
 }
 
 .inventory-item {
-  border: 1px solid rgba(255, 226, 166, 0.35);
-  background: rgba(20, 18, 24, 0.85);
-  color: #f7efe4;
-  border-radius: 999px;
-  padding: 0.35rem 0.7rem;
-  font-size: 0.8rem;
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5rem minmax(3.5rem, auto);
   align-items: center;
+  padding: clamp(.24rem, 1dvh, .46rem) .55rem;
   gap: 0.35rem;
+  font-size: .9rem;
+  overflow-wrap: anywhere;
 }
 
-.inventory-empty {
-  color: rgba(247, 239, 228, 0.75);
-  font-size: 0.85rem;
+.inventory-item:nth-child(odd) { background: #fff0c709; }
+.inventory-item span + span {
+  text-align: center;
+  font: 600 .78rem "Segoe UI", sans-serif;
+  color: #95e4b2;
+}
+.inventory-item strong { text-align: right; }
+.inventory-item[data-status="removed"] { color: #c3b8bc; }
+.inventory-item[data-status="removed"] span + span { color: #ffbd9b; }
+
+@media (max-height: 450px) {
+  .inventory-card .inventory-totals { padding-block: .2rem; }
+  .inventory-card .resume-button { padding-block: .36rem; }
+  .inventory-item { padding-block: .14rem; }
 }
 
 .cards-row {
@@ -1130,6 +1225,11 @@ body:has(#game-area:not(.hidden)) { padding: .5rem; }
   overflow: hidden;
   background: transparent;
   box-shadow: none;
+}
+
+.poker-card.drink-peek {
+  border-color: #f1c67c;
+  box-shadow: 0 0 6px #e6ae5580;
 }
 
 .poker-card.selectable {

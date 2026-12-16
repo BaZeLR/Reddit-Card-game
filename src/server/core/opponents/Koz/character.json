@@ -3,6 +3,13 @@
   "name": "Koz",
   "currency": "Money",
   "brashness": 0,
+  "skill": "casual",
+  "bluff": 1,
+  "strategy": "mirror",
+  "alternateStrategy": "counter",
+  "switchRate": 35,
+  "verbosity": "quiet",
+  "lewdness": "playful",
   "portrait": "portrait.png",
   "openingMedia": "1.png",
   "intro": "",
@@ -96,13 +103,45 @@
     "oppStrip": [
       "Show me something, loser!"
     ],
-    "tipsy": [],
+    "tipsy": [
+      "You're buyin'? Hell yeah, cheers!",
+      "A free drink! I could get used to beatin' ya."
+    ],
     "triumph": [
       "Oh gods, it's so tiny. I think we're done here."
     ],
     "out": [
       "Ngh! Easy there..."
+    ],
+    "flirt": [
+      "Throw it over here, loser. C'mon, I can catch!",
+      "A little swagger, will ya? Make me whistle!"
+    ],
+    "mock": [
+      "Oh gods, ya almost looked like a winner in that!",
+      "Lemme guess. You're just lettin' me win."
+    ],
+    "aroused": [
+      "Whoa! Now that's what I call a prize!",
+      "Oh, hell yeah. Spin around for momma!"
+    ],
+    "turnedOn": [
+      "Aw, crap. You got me all hot and bothered.",
+      "Ngh. My knees just went a little funny."
+    ],
+    "drunk": [
+      "Two on you! Betcha I can still walk straight.",
+      "Another? Whoa. Somebody nail this table down."
+    ],
+    "physical": [
+      "Ha! Who told that little guy to stand up?",
+      "Hey, ya got a volunteer for the next round!"
+    ],
+    "refuse": [
+      "Nah, make me work up a thirst first!",
+      "Hold it, loser. Let's get a good fight goin' first!"
     ]
   },
-  "scenarios": []
+  "scenarios": [],
+  "drinkPolicy": "later"
 }

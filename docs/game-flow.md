@@ -61,7 +61,6 @@ Key fields:
 - `deck`: current `Deck` instance (or null).
 - `stripImages`: map of player name -> message image text.
 - `stripIndices`: map of player name -> 1-based strip step.
-- `debtNotified`: map of player name -> last debt value announced.
 - `cardFolder`, `debug`: misc flags.
 
 ### Player
@@ -124,7 +123,9 @@ Key actions in `start_round()`:
 - `stay` or `call` pays the difference from the highest active contribution. With nothing due either checks.
 - A raise reopens action for every other active seat. When all have checked, or everyone else has called or folded, the draw begins. The raiser gets no extra turn.
 - A fold leaves the player's chips in the pot. One remaining seat wins immediately. If Polo folds while both rivals are active, Pilon and Rokoa play out the hand.
-- `drink` costs 50 outside the pot and preserves the buyer's turn. Pick an active opponent by seat index when two are available. The game reserves the call before charging. A drink adds two to the target's brashness for this hand. All opposing cards stay face down. Each target can drink once per hand and three times per match. Three consecutive hands with drinks eliminate that target.
+- Offer a drink on your betting turn. Choose an active opponent if there are two. Some wait for higher stakes or more clothing losses. Some decline or request something unavailable. A refusal costs nothing and keeps the turn with the buyer. A hesitant opponent can reconsider as the game heats up.
+- An accepted drink costs 50 outside the pot and preserves the buyer's turn and outstanding call. The first two paid drinks across the match each flip one of the recipient's cards. A drink can change the recipient's table talk and appetite for risk for this hand. Each opponent can drink once per hand and three times per match. Three consecutive hands with drinks eliminate that opponent.
+- A human clothing loss can prompt a flirt, joke, physical observation or admission of attraction. Authored scenarios take priority. The other opponents use their own lines for the player character at the Neumono table.
 
 ### 4) Draw phase (CHANGE_CARDS)
 Entry point:
@@ -150,15 +151,16 @@ The first active seat left of the dealer acts again. The cap doubles up to `base
 - `_handle_showdown()` evaluates only active hands. `_pick_winners()` compares rank and kickers. Equal scores share the pot regardless of suit.
 - `_finish_hand()` pays each share exactly once. Extra chips go to tied winners clockwise from the dealer's left. Net gain is the award minus that seat's total contribution.
 - Settlement clears the pot and calls, checks each seat's remaining credit and advances the dealer to the next surviving seat if play continues. An uncontested pot follows the same path without a showdown.
-- `state()` returns the human hand and masks every opponent card through betting and draws. Opponent hand names remain empty. Older saved drink reveals are ignored.
-- The server queues one `showdown` message after the final bets are settled, even for characters with no reveal dialogue. The browser plays out bets and calls with the cards face down. At that message the active hands turn face up. The result panel follows the dialogue. Folded hands stay hidden and an uncontested pot has no reveal.
+- Through betting and draws, opponent cards stay hidden except for a card flipped by a paid drink. That exact card stays visible if kept through a draw or restored from a save. Exchanging it hides the replacement. The next deal clears the flip. Older saved lists of revealed positions are ignored.
+- The server queues one `showdown` message after the final bets are settled, even for characters with no reveal dialogue. At that message the other active cards turn face up and hand names appear. The result panel follows the dialogue. Folded hands stay hidden and an uncontested pot has no showdown.
 
-### 7) Debt and strip logic
-- Negative money stays on the wallet. `Character.checkDebt()` mirrors it in `Character.owed` and clears the debt when money recovers. The response uses `debt` for this value and `owed` for the outstanding call.
-- Antes, calls and bets update the balance and pot. `_handle_debt_strip` processes debt checkpoints. The base item value is $100.
-- `_apply_payout` credits the whole award, then recalculates the remaining debt and pledged items. A player at -$450 who receives $250 ends at -$200.
-- Each seat can use the sum of its item prices. `_available_raise` reserves outstanding calls and limits new bets to the amount all active seats can cover.
-- `Player.bettingFunds` adds the signed wallet and total wardrobe value. Once the last garment is pledged, the wallet displays the remaining playable amount.
+### 7) Wallet, wardrobe and buybacks
+
+- [Character](../src/server/core/StandardCharacter.ts) saves signed `money` and the count of removed items in `onTry`. The first `onTry` items in the ordered wardrobe have been converted. Cash equals signed money plus the sum of their full prices. Each item defaults to 100 unless the character sets a different price.
+- [GameManager](../src/server/core/gameManager.ts) sends cash as `characters[].money`, the outstanding call as `owed`, and a price for each item in `wardrobePrices`. The betting limit uses `Player.bettingFunds`, which equals cash plus the value still worn. The amount already converted counts only once. A raise must leave each active seat enough to call.
+- Antes, bets, calls and accepted drinks can trigger conversions. Only the wager goes into the pot. A paid drink goes to the bar. Each conversion names the item and its value, with the character’s authored reaction and media step kept separate.
+- A payout buys back whole items in reverse removal order while affordable. Each purchase restores one wardrobe step and leaves the remaining cash spendable. For example, a signed balance of −243 with three 100 items converted means 57 cash. Spend another 50, win 110, and one buyback leaves 17 cash and four of six items worn. See the [Janet regression](../tests/wardrobe-wallet.test.ts).
+- Ante messages carry the cash before and after posting. Showdown balances capture cash before the award. [Save loading](../src/server/reddit_game_store.ts) converts older negative showdown snapshots using the prices at that seat, independently of any later buybacks.
 - `_handle_debt_strip()` checks for exhausted credit after payout. The last item can still finance a winning hand. Optional ending scenes add no value and play before the farewell.
 
 ### 8) Elimination and game over
@@ -184,7 +186,7 @@ Key functions:
 - `setControlsOpen(open)`: toggles the mobile action drawer and scrim.
 - `openRulesModal()` / `closeRulesModal()`: show or hide the rules image overlay.
 
-Each wallet shows the seat's name, money and relevant labels such as **Dealer**, **Turn**, **Folded** or **Out**.
+Each wallet shows cash and the seat’s name and status. **Settings → Player inventory** shows any seat’s cash, worn value, total funds and a priced list of worn and removed items. The inventory waits for ante and showdown playback to finish so a payout stays private until settlement.
 
 Draw phase UI:
 - The engine enters `CHANGE_CARDS` when betting closes. The Draw button opens the hand selection dialog on the player’s turn.
@@ -209,7 +211,7 @@ File: `src/server/core/logger.ts`
 - Logs JSON lines to `logs/game.log`.
 - `GameManager._log()` adds snapshot context.
 - Logged events include: `game_init`, `start_round`, `bet`, `call`, `stay`,
-  `fold`, `win`, `debt`, `strip_*`, `shuffle_deck`, `deal_cards`,
+  `fold`, `win`, `strip_*`, `shuffle_deck`, `deal_cards`,
   `round_two`, `showdown`, `end_round`, `game_over`, `ai_decision`.
 
 ## Function map (game logic)
@@ -237,8 +239,8 @@ File: `src/server/core/logger.ts`
 - `_action_call(player)`: call logic.
 - `_action_stay(player)`: stay/call logic.
 - `_action_fold(player)`: fold logic and immediate win if only one remains.
-- `_handle_debt_strip(player)`: immediate strip/loan logic.
-- `_maybe_queue_debt_message(player)`: debt message.
+- `_handle_debt_strip(player)` advances the wardrobe at each payment and checks elimination after settlement.
+- `_wardrobe_receipt` announces each conversion and buyback by name and price.
 - `_maybe_advance_after_resolution()`: stage transitions after actions.
 - `_handle_draw_phase()`: AI draw phase.
 - `_action_change_cards(player, indices)`: player draw phase.
@@ -246,7 +248,7 @@ File: `src/server/core/logger.ts`
 - `_handle_showdown()` queues reveals and settles the active hands.
 - `_pick_winners()` uses `_compare_scores()` to return all tied best seats in payout order.
 - `_finish_hand(winners, showdown)` settles the pot, checks eliminations and rotates the dealer if play continues.
-- `_apply_payout(player, potAward)` credits an award and recalculates debt and pledged items.
+- `_apply_payout(player, potAward)` credits an award and restores affordable items and their artwork.
 - `_auto_act_if_ai()` runs consecutive AI turns until a human decision or a stage transition.
 
 ### `src/server/core/StandardCharacter.ts`

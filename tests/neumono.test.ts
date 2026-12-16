@@ -203,19 +203,31 @@ test.each(['showdown', 'end_round'])(
   }
 );
 
-test('a targeted drink changes brashness but both hands stay private through a save and draw', () => {
+test('only the one card shown by the recipient stays visible through a save and a standing draw', () => {
   const { game } = table(2);
   game.change_mode('start_round');
   game.poker_action('drink', undefined, [], 2);
   expect(balances(game)).toEqual([145, 195, 195]);
   expect(game.pot).toBe(15);
   expect(game.state().characters.map((p) => p.drinksTotal)).toEqual([0, 0, 1]);
-  expectPrivateHands(game);
+  const peek = visibleCards(game, 2)[2]!;
+  function expectOnePeek(g: GameManager) {
+    const state = g.state();
+    expect(state.peeksLeft).toBe(1);
+    expect(state.revealHands).toBe(false);
+    expect(state.characters[1]).toMatchObject(hiddenHand);
+    expect(state.characters[2]!.handName).toBe('');
+    expect(state.characters[2]!.cards).toEqual(visibleCards(g, 2).map((card) =>
+      card.name === peek.name ? peek : hiddenHand.cards[0]
+    ));
+    expect(state.characters[2]!.cards.filter(c => c.value)).toEqual([peek]);
+  }
+  expectOnePeek(game);
   for (const seat of game.state().characters) expect(seat).not.toHaveProperty('revealedIndices');
   expect(game.characters.map(({ AI }) => AI.brashness)).toEqual([0, -2, 5]);
   game.poker_action('stay');
   expect(game.drawOrder).toEqual([0, 1, 2]);
-  expectPrivateHands(game);
+  expectOnePeek(game);
   const save = serializeGame(game);
   for (const { ai } of save.players) expect(ai).not.toHaveProperty('revealedIndices');
   // A save from the old drink mechanic must not restore its card peek.
@@ -223,14 +235,14 @@ test('a targeted drink changes brashness but both hands stay private through a s
   const loaded = deserializeGame(JSON.parse(JSON.stringify(save)));
   expect(loaded.state()).toEqual(game.state());
   expect(loaded.drawOrder).toEqual([0, 1, 2]);
-  expectPrivateHands(loaded);
+  expectOnePeek(loaded);
   expect(serializeGame(loaded).players[2]!.ai).not.toHaveProperty('revealedIndices');
   const turns = checkAndCall(loaded);
   loaded.poker_action('change_cards', 0, [1]);
   expect(loaded.deck!.deck).toHaveLength(36);
   expect(turns).toEqual(['Pilon draw', 'Rokoa draw']);
   expect(loaded.currentlyOn).toBe(0);
-  expectPrivateHands(loaded);
+  expectOnePeek(loaded);
   loaded.poker_action('stay');
   expect(turns.slice(2)).toEqual(['Pilon stay', 'Rokoa stay']);
   expect(loaded.gameStage).toBe('end_round');
@@ -276,6 +288,7 @@ test('a folded opponent stays hidden when the other two seats reach showdown', (
 test('a third consecutive drink takes the recipient out without exposing their hand at showdown', () => {
   const { game } = table();
   const target = game.characters[1]!.AI;
+  target.drinkPolicy = 'always';
   target.drankThisRound = true;
   target.consecutiveDrinks = target.drinksTotal = 2;
   game.change_mode('start_round');
@@ -336,7 +349,7 @@ test.each(['fold', 'showdown'])(
     const credit = setRemainingCredit(game, 0, game.ante);
     game.change_mode('start_round');
     expect(game.state()).toMatchObject({ gameStage: 'bet_and_stay', availableRaise: 0 });
-    expect(game.state().characters[0]).toMatchObject({ eliminated: false, money: -credit });
+    expect(game.state().characters[0]).toMatchObject({ eliminated: false, money: 0 });
     straightFlushes(game, [8, 9, 14]);
     if (result === 'fold') {
       game.poker_action('fold');
@@ -409,7 +422,7 @@ test.each([0, 45])('Polo can play on after winning back the last ante and a bet 
   });
   expect(state.characters[0]).toMatchObject({
     eliminated: false,
-    money: payout - credit,
+    money: bet ? payout - 100 : payout,
     bettingFunds: payout,
     onTry: bet ? polo.maxTries - 1 : polo.maxTries,
   });
@@ -419,7 +432,7 @@ test.each([0, 45])('Polo can play on after winning back the last ante and a bet 
 
 test('Pilon loses the final ante and is skipped for the next deal, ante and turns', () => {
   const { game, turns } = table();
-  const credit = setRemainingCredit(game, 1, game.ante);
+  setRemainingCredit(game, 1, game.ante);
   game.change_mode('start_round');
   straightFlushes(game, [8, 9, 14]);
   game.poker_action('stay');
@@ -430,7 +443,7 @@ test('Pilon loses the final ante and is skipped for the next deal, ante and turn
     handWinners: ['Rokoa'],
     winnerName: '',
   });
-  expect(game.state().characters[1]).toMatchObject({ eliminated: true, money: -credit });
+  expect(game.state().characters[1]).toMatchObject({ eliminated: true, money: 0 });
   expectEliminationLines(game, 1);
   expect(game.dealer).toBe(2);
   turns.length = 0;
@@ -439,7 +452,7 @@ test('Pilon loses the final ante and is skipped for the next deal, ante and turn
   expect(game.state().characters[1]).toMatchObject({
     cards: [],
     eliminated: true,
-    money: -credit,
+    money: 0,
   });
   expect(game.messageDisplay.filter((m) => m.tags.includes('ante'))).toHaveLength(2);
   expect(game.pot).toBe(10);

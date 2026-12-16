@@ -3,6 +3,13 @@
   "name": "Imli",
   "currency": "Money",
   "brashness": 0,
+  "skill": "regular",
+  "bluff": -1,
+  "strategy": "cfr",
+  "alternateStrategy": "mirror",
+  "switchRate": 20,
+  "verbosity": "quiet",
+  "lewdness": "playful",
   "portrait": "portrait.png",
   "openingMedia": "1.png",
   "intro": "",
@@ -102,13 +109,45 @@
     "oppStrip": [
       "Heh, yeah, take it off."
     ],
-    "tipsy": [],
+    "tipsy": [
+      "Hey, thanks! Goes down easy.",
+      "Heh. A drink on you? Gimme."
+    ],
     "triumph": [
       "Ha ha ha! That's it?"
     ],
     "out": [
       "WHAT? They do NOT glow!"
+    ],
+    "flirt": [
+      "Heh. Toss it here. I'll keep it warm.",
+      "Gimme a second to enjoy this, will you?"
+    ],
+    "mock": [
+      "Ha! Want me to start a little pile for you?",
+      "Aw, damn. Was that your lucky one?"
+    ],
+    "aroused": [
+      "Heh. You can keep the loot. I like this better.",
+      "Hang on. I want a good look at you like that."
+    ],
+    "turnedOn": [
+      "Yeah, I'm blushing. Shut up.",
+      "Damn, you got me hot. And no, I don't glow."
+    ],
+    "drunk": [
+      "Another one? Damn. I can feel my grin getting stupid.",
+      "Thanks. If I start glowing, it's the booze. Got it?"
+    ],
+    "physical": [
+      "Heh. At least part of you took that loss well.",
+      "Damn. Bet that's a little uncomfortable."
+    ],
+    "refuse": [
+      "Nah. When it gets good, I'll take you up on that.",
+      "Later. Gimme a reason to celebrate first."
     ]
   },
-  "scenarios": []
+  "scenarios": [],
+  "drinkPolicy": "later"
 }

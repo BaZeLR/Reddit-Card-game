@@ -2,6 +2,13 @@
   "id": "JanetAfterDark",
   "name": "Janet After Dark",
   "brashness": 0,
+  "skill": "expert",
+  "bluff": 2,
+  "strategy": "counter",
+  "alternateStrategy": "cfr",
+  "switchRate": 30,
+  "verbosity": "chatty",
+  "lewdness": "bold",
   "currency": "Money",
   "portrait": "portrait.png",
   "openingMedia": "1.png",
@@ -114,7 +121,9 @@
     "tipsy": [
       "I’m getting lipstick all over this glass.",
       "I just told you that out loud, didn’t I?",
-      "That voice in my headphones gets me so wet."
+      "That voice in my headphones gets me so wet.",
+      "A drink? Cheers, cowboy. I left a kiss on the rim for you.",
+      "Thanks, darling. One sip and I'm leaning into the microphone."
     ],
     "triumph": [
       "Broke, naked, and still on the call. I like you.",
@@ -122,6 +131,34 @@
     ],
     "out": [
       "Oh, hell. Now there’s lipstick on my screen."
+    ],
+    "flirt": [
+      "Leave the camera right there, cowboy. Take your time.",
+      "Let me hear that fabric slide, sweetie. Turn your mic up."
+    ],
+    "mock": [
+      "I ought to charge admission, darling. You're paying to perform.",
+      "All that big talk, cowboy. Should I turn the volume up?"
+    ],
+    "aroused": [
+      "Oh, fuck. For once I'm glad this call's in high definition.",
+      "Don't move, darling. I want to remember that exact angle."
+    ],
+    "turnedOn": [
+      "That little gasp was me, cowboy. I forgot to mute the mic.",
+      "I'm wet, sweetie. Want me to say it closer to the mic?"
+    ],
+    "drunk": [
+      "Two drinks from you and I just tried to kiss the wrong window.",
+      "Another? Sweetie, these glasses are doing fuck-all for me now."
+    ],
+    "physical": [
+      "Oh, you're hard. And you said the picture was blurry.",
+      "Darling, I can see exactly what you think of me from here."
+    ],
+    "refuse": [
+      "Ask again when we've steamed up the camera, darling.",
+      "Later, cowboy. Get me a little hot under the collar first."
     ]
   },
   "scenarios": [
@@ -181,5 +218,6 @@
       "condition": "lastItem",
       "line": "I want your fingers on this clasp, cowboy."
     }
-  ]
+  ],
+  "drinkPolicy": "always"
 }

@@ -3,6 +3,13 @@
   "name": "Janet",
   "currency": "Money",
   "brashness": 0,
+  "skill": "regular",
+  "bluff": 0,
+  "strategy": "cfr",
+  "alternateStrategy": "equity",
+  "switchRate": 30,
+  "verbosity": "normal",
+  "lewdness": "playful",
   "portrait": "portrait.png",
   "openingMedia": "1.png",
   "intro": "",
@@ -84,13 +91,45 @@
     "oppStrip": [
       "Time to show off, cowboy."
     ],
-    "tipsy": [],
+    "tipsy": [
+      "A drink for me? Let's clink glasses through the screen!",
+      "Thank you, doll. Ooh, that's gone right to my cheeks."
+    ],
     "triumph": [
       "Let's get dressed and play again, okay?"
     ],
     "out": [
       "Good, now, I'll get dressed and we'll play again."
+    ],
+    "flirt": [
+      "A little closer to the camera, cowboy. There you are!",
+      "Give the camera a smile too, sweetie."
+    ],
+    "mock": [
+      "All that practice and you're still paying me in laundry!",
+      "Oh, darling, did you think I'd turn my camera off for this?"
+    ],
+    "aroused": [
+      "Ooh, I'm glad you left the light on, cowboy.",
+      "Sweetie, I've got my nose practically touching the screen."
+    ],
+    "turnedOn": [
+      "Is my blush showing up on your end? I'm awfully warm.",
+      "Goodness, cowboy. You've got my heart doing a little gallop."
+    ],
+    "drunk": [
+      "Another toast? Heehee, I nearly spilled it on the keyboard!",
+      "Thank you, sweetie. Do I sound a little giggly at your end?"
+    ],
+    "physical": [
+      "Oh, cowboy. You know the camera's still on, don't you?",
+      "Look at that, sweetie. I think I just made your day!"
+    ],
+    "refuse": [
+      "Later, sweetie. Let's get a little friendly first.",
+      "Save that toast till we've got a show going, cowboy."
     ]
   },
-  "scenarios": []
+  "scenarios": [],
+  "drinkPolicy": "always"
 }

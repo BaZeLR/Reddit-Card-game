@@ -2,6 +2,13 @@
   "id": "Bangles",
   "name": "Bangles",
   "brashness": 0,
+  "skill": "casual",
+  "bluff": 2,
+  "strategy": "mirror",
+  "alternateStrategy": "counter",
+  "switchRate": 40,
+  "verbosity": "chatty",
+  "lewdness": "playful",
   "currency": "Money",
   "portrait": "portrait.png",
   "openingMedia": "1.png",
@@ -138,13 +145,45 @@
     "oppStrip": [
       "Hyeee hee hee, I'm beating you!"
     ],
-    "tipsy": [],
+    "tipsy": [
+      "For me? Ha! Smart gnolls get free drinks!",
+      "Gimme! Hyee hee, that tickles all the way down!"
+    ],
     "triumph": [
       "Hyaa ha HAA! Hit the road naked guy!"
     ],
     "out": [
       "RARF!... could stab you in the face! GET OUT!"
+    ],
+    "flirt": [
+      "Hey! Throw it to me! I'll trade ya a grin and a growl.",
+      "Gimme a twirl! What? A gnoll can ask!"
+    ],
+    "mock": [
+      "Hyee hee! Betcha wish you'd worn more stuff!",
+      "Now who's the smart one, huh? Count your clothes!"
+    ],
+    "aroused": [
+      "Rrrr... Do that slower! I like watchin' that bit.",
+      "Ooooh. How'm I supposed to cheat with you lookin' that good?"
+    ],
+    "turnedOn": [
+      "I'm pantin'! Quit lookin' so tasty for a second!",
+      "Grrrr. Ya got me so hot my tongue's hangin' out!"
+    ],
+    "drunk": [
+      "Two drinks for free! I'm the besht at this game!",
+      "You bought me two! How come I got three cups?"
+    ],
+    "physical": [
+      "Hyee hee! Look what stands up when you sit down!",
+      "HEY! That bit of ya's tryin' to peek over the table!"
+    ],
+    "refuse": [
+      "Later! I need both hands for chea... for playin'!",
+      "Nah. First make the pile of money bigger. BIGGER!"
     ]
   },
-  "scenarios": []
+  "scenarios": [],
+  "drinkPolicy": "always"
 }
